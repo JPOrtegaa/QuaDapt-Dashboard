@@ -25,7 +25,7 @@ in every run, computes:
     scores, under scores/<id>/, flagged as `scores` on the manifest entry
 
   * detector-gated runs only ("detectors" on the EXPERIMENTS entry): per-batch
-    AE box stats per base method x classic/cdt/ibdd/syn/gamma variant (all classes
+    AE box stats per base method x classic/cdt/ibdd/syn/gamma/gamma1 variant (all classes
     and per class), and the drift detectors' calibration distances, test
     statistics and per-batch flags (see scripts/drift_detectors.py)
 
@@ -71,11 +71,16 @@ OUT_DIR = os.path.join(ROOT, "results", "generated")
 #          dataset, and switches the UI to the classic/cdt/ibdd/syn/gamma palette
 EXPERIMENTS = [
     {
-        "id": "ours_all_variants",
-        "name": "Ours · all variants",
-        "dir": "ovr_results_all_variants_ours",
+        # One folder for every dataset (the Ours run, with gamma1 merged in, plus
+        # the remaining datasets); IBDD gating exists on the Ours datasets only.
+        "id": "all_variants",
+        "name": "All variants",
+        "dir": "ovr_results_all_variants",
         "layout": "flat",
-        "desc": "Ours datasets, batch size 100 — classic, CDT/IBDD-gated, synthetic and gamma-reshaped QuaDapt",
+        "desc": (
+            "All datasets, batch size 100 — classic, CDT-gated (IBDD on Ours), synthetic and "
+            "gamma / gamma1-reshaped QuaDapt"
+        ),
         "detectors": ["cdt", "ibdd"],
         "topline": True,
     },
@@ -284,9 +289,12 @@ def syn_base(name: str) -> str | None:
 DETECTOR_SUFFIXES = ("cdt", "ibdd")
 # Reshaped QuaDapt variants: <base>_<suffix> searches power reshapes of the
 # model's own training scores instead of MoSS, on every batch (no gating).
-RESHAPE_SUFFIXES = ("gamma",)
+# gamma: one shared gamma up to where the last class fully mixes; gamma1: the
+# same reshape walked from gamma = 1 (the training scores) to where the class
+# means meet (the experiment repo's "mixing_gamma" scores source).
+RESHAPE_SUFFIXES = ("gamma", "gamma1")
 SUFFIX_VARIANTS = DETECTOR_SUFFIXES + RESHAPE_SUFFIXES
-VARIANT_ORDER = ["classic", "cdt", "ibdd", "syn", "gamma"]
+VARIANT_ORDER = ["classic", "cdt", "ibdd", "syn", "gamma", "gamma1"]
 
 # Native multiclass quantifiers have no OvR variants; the method x family box
 # plot leaves them out (mirrors the experiment repo's ours_distribution_analysis).
@@ -902,7 +910,14 @@ def build_experiment(exp: dict, datasets_meta: dict) -> dict | None:
             continue
         dataset, manifest_entry, general_record = result
         variants.update(m["variant"] for m in dataset["methods"])
-        scores = write_score_distributions(os.path.dirname(csv_path), out_dir, dataset["id"])
+        try:
+            scores = write_score_distributions(os.path.dirname(csv_path), out_dir, dataset["id"])
+        except ValueError as exc:
+            # e.g. the binary synthetic datasets: one detector, but a 3-column
+            # multiclass training dump — no score card rather than no run
+            print(f"    ! no score distributions: {exc}")
+            shutil.rmtree(os.path.join(out_dir, "scores", dataset["id"]), ignore_errors=True)
+            scores = None
         if scores:
             manifest_entry["scores"] = scores
             print(f"    scores: {scores['nClasses']} detectors, {scores['nBatches']}/{scores['nBatchesTotal']} batches")

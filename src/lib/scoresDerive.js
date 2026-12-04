@@ -15,6 +15,11 @@ export const MULTICLASS = 'multiclass'
 export const PICK_LABELS = {
   syn: { label: 'Syn', title: 'Synthetic (MoSS) scores DySyn selected', curve: 'synthetic' },
   gamma: { label: 'Gamma', title: "The detector's training scores reshaped by the gamma picked for this batch", curve: 'gamma' },
+  gamma1: {
+    label: 'Gamma1',
+    title: "The detector's training scores reshaped by the gamma1 pick (searched from γ = 1 up to where the class means meet)",
+    curve: 'gamma1',
+  },
 }
 
 // The dashed pair for one OvR detector in one batch: the synthetic pick, or a

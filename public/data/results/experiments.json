@@ -1,9 +1,9 @@
 [
   {
-    "id": "ours_all_variants",
-    "name": "Ours \u00b7 all variants",
-    "desc": "Ours datasets, batch size 100 \u2014 classic, CDT/IBDD-gated, synthetic and gamma-reshaped QuaDapt",
-    "nDatasets": 13,
+    "id": "all_variants",
+    "name": "All variants",
+    "desc": "All datasets, batch size 100 \u2014 classic, CDT-gated (IBDD on Ours), synthetic and gamma / gamma1-reshaped QuaDapt",
+    "nDatasets": 58,
     "detectors": [
       "cdt",
       "ibdd"
@@ -14,6 +14,7 @@
       "ibdd",
       "syn",
       "gamma",
+      "gamma1",
       "topline"
     ]
   },

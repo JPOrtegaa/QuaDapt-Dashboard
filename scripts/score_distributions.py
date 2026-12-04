@@ -124,15 +124,24 @@ def reshape_scores(pos: np.ndarray, neg: np.ndarray, gamma: float, eps: float = 
     return pos**gamma, 1 - (1 - neg) ** gamma
 
 
+def _model_dir_name(model_id: str) -> str:
+    """The detector's folder / file name for a raw class label — a copy of
+    sanitize_model_name() in the experiment repo's ovr.py ("No Failure" ->
+    "No_Failure", " EbM" -> "_EbM"); reshape_trace.csv keeps the raw label."""
+    return model_id.replace(os.sep, "_").replace("/", "_").replace(" ", "_")
+
+
 def _reshape_trace(dataset_dir: str) -> dict:
-    """{variant: {(batch_index, model_id): gamma}} from reshape_trace.csv, or {}."""
+    """{variant: {(batch_index, model_id): gamma}} from reshape_trace.csv, or {},
+    keyed by the detector's folder name."""
     path = os.path.join(dataset_dir, "reshape_trace.csv")
     if not os.path.isfile(path):
         return {}
     picks = {}
     with open(path, newline="", encoding="utf-8") as handle:
         for row in csv.DictReader(handle):
-            picks.setdefault(row["variant"], {})[(int(row["batch_index"]), row["model_id"])] = float(row["param"])
+            key = (int(row["batch_index"]), _model_dir_name(row["model_id"]))
+            picks.setdefault(row["variant"], {})[key] = float(row["param"])
     return picks
 
 

@@ -12,10 +12,11 @@ export const SAGE = '#c3e29a' // <base>_topline: per class, the better of base /
 // methods, grey = classic, sage = _topline. `family` (runs that gate QuaDapt
 // with drift detectors): the classic / cdt / ibdd / syn / gamma palette of
 // the experiment repo's analysis notebooks (royalblue / seagreen / darkorange
-// / crimson / mediumpurple), so the dashboard reads like those figures.
+// / crimson / mediumpurple), so the dashboard reads like those figures; gamma1
+// (the mixing-gamma reshape) is a darker purple, rebeccapurple.
 export const VARIANT_PALETTES = {
-  default: { classic: GREY, cdt: GREY, ibdd: GREY, syn: MINT, gamma: GREY, topline: SAGE },
-  family: { classic: '#4169e1', cdt: '#2e8b57', ibdd: '#ff8c00', syn: '#dc143c', gamma: '#9370db', topline: SAGE },
+  default: { classic: GREY, cdt: GREY, ibdd: GREY, syn: MINT, gamma: GREY, gamma1: GREY, topline: SAGE },
+  family: { classic: '#4169e1', cdt: '#2e8b57', ibdd: '#ff8c00', syn: '#dc143c', gamma: '#9370db', gamma1: '#663399', topline: SAGE },
 }
 export const VARIANT_LABELS = {
   classic: 'classic',
@@ -23,6 +24,7 @@ export const VARIANT_LABELS = {
   ibdd: 'QuaDapt_ibdd',
   syn: 'QuaDapt (_syn)',
   gamma: 'QuaDapt_gamma',
+  gamma1: 'QuaDapt_gamma1',
   topline: '_topline',
 }
 
@@ -41,6 +43,7 @@ export function methodVariant(name) {
   if (name.endsWith('_cdt')) return 'cdt'
   if (name.endsWith('_ibdd')) return 'ibdd'
   if (name.endsWith('_gamma')) return 'gamma'
+  if (name.endsWith('_gamma1')) return 'gamma1'
   if (isSynName(name)) return 'syn'
   return 'classic'
 }

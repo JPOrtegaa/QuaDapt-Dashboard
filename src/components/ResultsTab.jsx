@@ -83,6 +83,7 @@ export default function ResultsTab() {
   const activeExperiment = experiments.find((e) => e.id === activeExperimentId)
   const familyPalette = Boolean(activeExperiment?.detectors?.length)
   const hasGamma = Boolean(activeExperiment?.variants?.includes('gamma'))
+  const hasGamma1 = Boolean(activeExperiment?.variants?.includes('gamma1'))
   const palette = familyPalette ? VARIANT_PALETTES.family : VARIANT_PALETTES.default
   const toplineOn = hasTopline && showTopline
   const methodsMeta = manifestEntry
@@ -132,6 +133,13 @@ export default function ResultsTab() {
                 ,{' '}
                 <span className="fam" style={{ color: palette.gamma }}>QuaDapt_gamma</span> (training scores
                 reshaped by a per-batch gamma)
+              </>
+            )}
+            {hasGamma1 && (
+              <>
+                ,{' '}
+                <span className="fam" style={{ color: palette.gamma1 }}>QuaDapt_gamma1</span> (the same reshape,
+                searched from the training scores up to where the class means meet)
               </>
             )}
             {toplineOn && (

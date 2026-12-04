@@ -43,8 +43,12 @@ method (One-vs-Rest, n binary detectors). This repo is the **dashboard only**.
     thresholds, per-batch drift flags — `scripts/drift_detectors.py`). The `detectors` field
     is copied to `experiments.json`, and the UI then switches every chart to the
     classic/cdt/ibdd/syn palette (royalblue/seagreen/darkorange/crimson, via
-    `PaletteContext`). Runs with reshaped `<base>_gamma` methods (e.g. `ours_all_variants`) add
-    a fifth `gamma` variant (mediumpurple) to the boxes and the palette.
+    `PaletteContext`). Runs with reshaped `<base>_gamma` / `<base>_gamma1` methods (e.g.
+    `all_variants`) add `gamma` (mediumpurple) and `gamma1` (rebeccapurple) variants to the
+    boxes and the palette.
+  - Raw run folders under `results/` may be junctions into the experiment repo's `results/`
+    (only ever read); the experiment repo's `results/ovr_results2` is in turn a junction
+    into this repo's copy, so don't delete `results/ovr_results2` here.
 - **Update model:** regenerate/drop in a new artifact → rebuild. Static output hosts
   anywhere (e.g. GitHub Pages).
 
