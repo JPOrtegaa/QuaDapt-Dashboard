@@ -1,0 +1,765 @@
+[
+  {
+    "id": "cirrhosis",
+    "name": "Cirrhosis",
+    "source": "kaggle",
+    "nClasses": 4,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "PACC_syn",
+    "bestMeanAE": 0.1643,
+    "synWinRate": 0.2636,
+    "familiesImproved": 1,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": -0.0135
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 4,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "customer_segmentation",
+    "name": "Customer Segmentation",
+    "source": "kaggle",
+    "nClasses": 4,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "DyS",
+    "bestMeanAE": 0.1196,
+    "synWinRate": 0.1036,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": 0.0102
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 4,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "iris",
+    "name": "Iris",
+    "source": "kaggle",
+    "nClasses": 3,
+    "nMethods": 52,
+    "nBatches": 1000,
+    "bestMethod": "CC2",
+    "bestMeanAE": 0.0244,
+    "synWinRate": 0.2723,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": 0.009
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 3,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "predictive_maintenance",
+    "name": "Predictive Maintenance",
+    "source": "kaggle",
+    "nClasses": 6,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "DyS",
+    "bestMeanAE": 0.0885,
+    "synWinRate": 0.0023,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "ACC",
+      "syn": "ACC_syn",
+      "deltaMeanAE": 0.0859
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 6,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "dataset_44478_amazon",
+    "name": "Amazon Commerce (seed 0)",
+    "source": "openml",
+    "nClasses": 50,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "PCC",
+    "bestMeanAE": 0.019,
+    "synWinRate": 0.5231,
+    "familiesImproved": 6,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": -0.0064
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 50,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "dataset_44481_amazon",
+    "name": "Amazon Commerce (seed 3)",
+    "source": "openml",
+    "nClasses": 50,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "PCC",
+    "bestMeanAE": 0.0193,
+    "synWinRate": 0.3601,
+    "familiesImproved": 3,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": -0.0059
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 50,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "dataset_44482_amazon",
+    "name": "Amazon Commerce (seed 4)",
+    "source": "openml",
+    "nClasses": 50,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "PCC",
+    "bestMeanAE": 0.0194,
+    "synWinRate": 0.4545,
+    "familiesImproved": 3,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": -0.01
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 50,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "dataset_1457_amazon",
+    "name": "Amazon Commerce Reviews",
+    "source": "openml",
+    "nClasses": 50,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "CC2",
+    "bestMeanAE": 0.0073,
+    "synWinRate": 0.0387,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "ACC",
+      "syn": "ACC_syn",
+      "deltaMeanAE": 0.0012
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 50,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "dataset_4552_bachchoralharmony",
+    "name": "Bach Choral Harmony",
+    "source": "openml",
+    "nClasses": 53,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "MS2",
+    "bestMeanAE": 0.0127,
+    "synWinRate": 0.0997,
+    "familiesImproved": 1,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "ACC",
+      "syn": "ACC_syn",
+      "deltaMeanAE": -0.0035
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 53,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "fars",
+    "name": "FARS",
+    "source": "openml",
+    "nClasses": 7,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "SMM",
+    "bestMeanAE": 0.0717,
+    "synWinRate": 0.0612,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "ACC",
+      "syn": "ACC_syn",
+      "deltaMeanAE": 0.027
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 7,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "chessgame",
+    "name": "Chess (King-Rook vs King)",
+    "source": "ours",
+    "nClasses": 18,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "PCC",
+    "bestMeanAE": 0.0493,
+    "synWinRate": 0.4418,
+    "familiesImproved": 5,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "MS",
+      "syn": "MS_syn",
+      "deltaMeanAE": -0.0395
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 18,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "land_use",
+    "name": "Land Use",
+    "source": "ours",
+    "nClasses": 8,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "DyS",
+    "bestMeanAE": 0.0335,
+    "synWinRate": 0.2469,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "ACC",
+      "syn": "ACC_syn",
+      "deltaMeanAE": 0.0018
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 8,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "mosquitoes",
+    "name": "Mosquitoes",
+    "source": "ours",
+    "nClasses": 6,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "CC2",
+    "bestMeanAE": 0.0159,
+    "synWinRate": 0.2528,
+    "familiesImproved": 3,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "HDy",
+      "syn": "HDy_syn",
+      "deltaMeanAE": -0.0065
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 6,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "nursery",
+    "name": "Nursery",
+    "source": "ours",
+    "nClasses": 4,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "CC2",
+    "bestMeanAE": 0.0855,
+    "synWinRate": 0.1828,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "ACC",
+      "syn": "ACC_syn",
+      "deltaMeanAE": 0.0274
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 4,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "phishingurl",
+    "name": "Phishing URL",
+    "source": "ours",
+    "nClasses": 5,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "DyS",
+    "bestMeanAE": 0.0196,
+    "synWinRate": 0.1975,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "HDy",
+      "syn": "HDy_syn",
+      "deltaMeanAE": 0.0029
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 5,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "satimage",
+    "name": "Satimage",
+    "source": "ours",
+    "nClasses": 6,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "CC2",
+    "bestMeanAE": 0.0419,
+    "synWinRate": 0.2856,
+    "familiesImproved": 1,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": -0.0007
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 6,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "digits",
+    "name": "Digits",
+    "source": "quapy",
+    "nClasses": 10,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "CC2",
+    "bestMeanAE": 0.0054,
+    "synWinRate": 0.3544,
+    "familiesImproved": 2,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "MAX",
+      "syn": "MAX_syn",
+      "deltaMeanAE": -0.0044
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 10,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "wine_quality",
+    "name": "Wine Quality",
+    "source": "quapy",
+    "nClasses": 7,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "SMM",
+    "bestMeanAE": 0.1201,
+    "synWinRate": 0.158,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "ACC",
+      "syn": "ACC_syn",
+      "deltaMeanAE": 0.0207
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 7,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "blog_feedback_data",
+    "name": "Blog Feedback",
+    "source": "schumacher",
+    "nClasses": 4,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "DyS",
+    "bestMeanAE": 0.1316,
+    "synWinRate": 0.1428,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": 0.0437
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 4,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "diamonds_data",
+    "name": "Diamonds",
+    "source": "schumacher",
+    "nClasses": 3,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "DyS",
+    "bestMeanAE": 0.1116,
+    "synWinRate": 0.097,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": 0.0607
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 3,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "drugs_data",
+    "name": "Drugs",
+    "source": "schumacher",
+    "nClasses": 3,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "DyS",
+    "bestMeanAE": 0.0476,
+    "synWinRate": 0.2434,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "HDy",
+      "syn": "HDy_syn",
+      "deltaMeanAE": 0.0166
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 3,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "news_popularity_data",
+    "name": "News Popularity",
+    "source": "schumacher",
+    "nClasses": 4,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "PACC",
+    "bestMeanAE": 0.1501,
+    "synWinRate": 0.1871,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "MS",
+      "syn": "MS_syn",
+      "deltaMeanAE": 0.005
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 4,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "skillcraft_data",
+    "name": "SkillCraft",
+    "source": "schumacher",
+    "nClasses": 3,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "CC2",
+    "bestMeanAE": 0.1404,
+    "synWinRate": 0.3015,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": 0.0291
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 3,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "video_game_sales_data",
+    "name": "Video Game Sales",
+    "source": "schumacher",
+    "nClasses": 4,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "CC2",
+    "bestMeanAE": 0.123,
+    "synWinRate": 0.3748,
+    "familiesImproved": 1,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": -0.0047
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 4,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "yeast_data",
+    "name": "Yeast",
+    "source": "schumacher",
+    "nClasses": 4,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "T50",
+    "bestMeanAE": 0.0842,
+    "synWinRate": 0.1174,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": 0.0475
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 4,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "horizontal_mix",
+    "name": "Horizontal Mix",
+    "source": "synthetic",
+    "nClasses": 2,
+    "nMethods": 62,
+    "nBatches": 39,
+    "bestMethod": "DyS",
+    "bestMeanAE": 0.0041,
+    "synWinRate": 0.1282,
+    "familiesImproved": 1,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "MS2",
+      "syn": "MS2_syn",
+      "deltaMeanAE": -0.001
+    },
+    "nTopline": 10
+  },
+  {
+    "id": "label_shift_1_1",
+    "name": "Label Shift (1,1)",
+    "source": "synthetic",
+    "nClasses": 2,
+    "nMethods": 62,
+    "nBatches": 39,
+    "bestMethod": "HDy",
+    "bestMeanAE": 0.0015,
+    "synWinRate": 0.0641,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "MS",
+      "syn": "MS_syn",
+      "deltaMeanAE": 0.0028
+    },
+    "nTopline": 10
+  }
+]

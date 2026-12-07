@@ -11,6 +11,10 @@ Such runs dump, next to each dataset's *_results.csv:
   detector_trace.csv   one row per (batch, detector, model): the statistic the
                        detector computed on that test batch and its drift flag
 
+A Parquet run holds the same data in its `detector_reference` table (one row
+per detector and model, picked by the `detector` column) and `detector_trace`
+table; scripts/run_source.py reads either format.
+
 A `<base>_<detector>` quantifier uses the synthetic estimate (`<base>_syn`,
 DySyn for DyS) on a batch flagged as drift and the base estimate — the
 training scores — otherwise, so the flags are what the gated methods read.
@@ -25,9 +29,7 @@ bins. CDT distances span ~1e-18 .. 1e-1, so its bins are on log10 (values
 
 from __future__ import annotations
 
-import json
 import math
-import os
 
 import numpy as np
 import pandas as pd
@@ -35,8 +37,6 @@ import pandas as pd
 N_BINS = 30
 LOG_FLOOR = 1e-18
 LOG_DETECTORS = {"cdt"}
-
-DISTANCE_FILES = {"cdt": "distances.csv", "ibdd": "distances_ibdd.csv"}
 
 
 def _num(x, ndigits=None):
@@ -73,20 +73,21 @@ def _as_bool(series: pd.Series) -> np.ndarray:
     return series.astype(str).str.lower().isin(["true", "1"]).to_numpy()
 
 
-def build_detectors(dataset_dir: str, detectors: list[str], classes: list[str]) -> dict | None:
-    """The `detectors` block for one dataset, or None when it has no trace."""
-    trace_path = os.path.join(dataset_dir, "detector_trace.csv")
-    if not os.path.isfile(trace_path):
+def build_detectors(source, detectors: list[str], classes: list[str]) -> dict | None:
+    """The `detectors` block for one dataset (a run_source dataset, CSV or
+    Parquet), or None when it has no trace."""
+    trace = source.detector_trace()
+    if trace is None:
         return None
-    trace = pd.read_csv(trace_path, dtype={"model_id": str})
 
     out = {"names": [], "models": {}}
     for name in detectors:
-        dist_path = os.path.join(dataset_dir, DISTANCE_FILES.get(name, f"distances_{name}.csv"))
         rows = trace[trace["detector"] == name]
-        if rows.empty or not os.path.isfile(dist_path):
+        if rows.empty:
             continue
-        dist = pd.read_csv(dist_path, dtype={"model_id": str}).set_index("model_id")
+        dist = source.detector_reference(name)  # model_id-indexed, distances as arrays
+        if dist is None:
+            continue
 
         # CDT is per class (keep the dataset's class order), IBDD is one "all" model.
         model_ids = [c for c in classes if c in dist.index] if name == "cdt" else list(dist.index)
@@ -95,7 +96,7 @@ def build_detectors(dataset_dir: str, detectors: list[str], classes: list[str]) 
             m_rows = rows[rows["model_id"] == model_id].sort_values("batch_index")
             if m_rows.empty:
                 continue
-            ref = np.asarray(json.loads(dist.loc[model_id, "distances"]), dtype=float)
+            ref = np.asarray(dist.loc[model_id, "distances"], dtype=float)
             stat = m_rows["statistic"].to_numpy(dtype=float)
             flags = _as_bool(m_rows["drift"])
             models[model_id] = {

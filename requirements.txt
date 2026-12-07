@@ -1,0 +1,7 @@
+# Python data prep (scripts/). Install with: pip install -r requirements.txt
+pandas
+numpy
+scikit-learn
+scipy
+# Parquet experiment runs (scripts/run_source.py)
+pyarrow

@@ -28,6 +28,10 @@ experiment repo's distribution_analysis notebook) so the browser only draws:
   scores/<id>/training.json     every model's training curves + shared y-scales
   scores/<id>/batch_<k>.json    one test batch, every model — fetched on scrub
 
+The files are read through scripts/run_source.py, so a run converted to
+Parquet (training_binary / training_multiclass / test_scores_* / reshape_trace
+tables) gives the same artifacts as its CSV dump.
+
 Only the first SCORE_BATCH_LIMIT batches ship; the manifest records how many
 exist. Curves are stored as integers scaled by SCORE_SCALE to keep the files
 small (a 50-class dataset has 200 curves per batch).
@@ -35,15 +39,12 @@ small (a 50-class dataset has 200 curves per batch).
 
 from __future__ import annotations
 
-import csv
-import glob
 import json
 import os
 import re
 
 import numpy as np
 
-csv.field_size_limit(10**8)
 
 SCORE_BATCH_LIMIT = 25
 SCORE_GRID = np.linspace(0.0, 1.0, 81)
@@ -87,29 +88,13 @@ def _pack(density: np.ndarray) -> list[int]:
     return [int(v) for v in np.rint(density * SCORE_SCALE)]
 
 
-def _read_row(path: str) -> dict:
-    with open(path, newline="", encoding="utf-8") as handle:
-        return next(csv.DictReader(handle))
+def _class_dirs(source) -> list[str]:
+    """The one-vs-rest detectors' folder names, in natural order."""
+    return sorted(source.score_labels(), key=_natural_key)
 
 
-def _parse(cell: str):
-    return np.asarray(json.loads(cell), dtype=float) if cell else np.asarray([], dtype=float)
-
-
-def _class_dirs(dataset_dir: str) -> list[str]:
-    labels = [
-        name
-        for name in os.listdir(dataset_dir)
-        if name not in ("multiclass", "test_scores")
-        and os.path.isfile(os.path.join(dataset_dir, name, "training_distributions.csv"))
-    ]
-    return sorted(labels, key=_natural_key)
-
-
-def _batch_ids(dataset_dir: str) -> list[str]:
-    paths = glob.glob(os.path.join(dataset_dir, "test_scores", "batch_*_multiclass.csv"))
-    ids = sorted({os.path.basename(p)[len("batch_"):].rsplit("_", 1)[0] for p in paths}, key=_natural_key)
-    return ids
+def _batch_ids(source) -> list[str]:
+    return sorted(source.batch_ids(), key=_natural_key)
 
 
 RESHAPE_EPS = 1e-3
@@ -124,34 +109,18 @@ def reshape_scores(pos: np.ndarray, neg: np.ndarray, gamma: float, eps: float = 
     return pos**gamma, 1 - (1 - neg) ** gamma
 
 
-def _model_dir_name(model_id: str) -> str:
-    """The detector's folder / file name for a raw class label — a copy of
-    sanitize_model_name() in the experiment repo's ovr.py ("No Failure" ->
-    "No_Failure", " EbM" -> "_EbM"); reshape_trace.csv keeps the raw label."""
-    return model_id.replace(os.sep, "_").replace("/", "_").replace(" ", "_")
+def _reshape_trace(source) -> dict:
+    """{variant: {(batch_index, model): gamma}} from the reshape trace, or {},
+    keyed by the detector's folder name (the trace keeps the raw label)."""
+    return source.reshape_picks()
 
 
-def _reshape_trace(dataset_dir: str) -> dict:
-    """{variant: {(batch_index, model_id): gamma}} from reshape_trace.csv, or {},
-    keyed by the detector's folder name."""
-    path = os.path.join(dataset_dir, "reshape_trace.csv")
-    if not os.path.isfile(path):
-        return {}
-    picks = {}
-    with open(path, newline="", encoding="utf-8") as handle:
-        for row in csv.DictReader(handle):
-            key = (int(row["batch_index"]), _model_dir_name(row["model_id"]))
-            picks.setdefault(row["variant"], {})[key] = float(row["param"])
-    return picks
-
-
-def _training(dataset_dir: str, labels: list[str]) -> tuple[dict, dict, dict]:
+def _training(source, labels: list[str]) -> tuple[dict, dict, dict]:
     """Every model's training curves plus each model's peak density (the card
     keeps one y-scale per detector so a 5-positive class can't squash the rest),
     and the raw (pos, neg) training scores per detector for the reshaped picks."""
     y_max = {}
-    mc_row = _read_row(os.path.join(dataset_dir, "multiclass", "training_distributions.csv"))
-    matrix = _parse(mc_row["training_scores"])
+    matrix = source.training_multiclass()
     if matrix.ndim != 2 or matrix.shape[1] != len(labels):
         raise ValueError(f"multiclass training matrix {matrix.shape} does not match {len(labels)} classes")
     mc_curves = [bounded_kde(matrix[:, i]) for i in range(len(labels))]
@@ -159,8 +128,7 @@ def _training(dataset_dir: str, labels: list[str]) -> tuple[dict, dict, dict]:
 
     ovr, raw = {}, {}
     for label in labels:
-        row = _read_row(os.path.join(dataset_dir, label, "training_distributions.csv"))
-        pos, neg = _parse(row["pos_scores"]), _parse(row["neg_scores"])
+        pos, neg = source.training_binary(label)
         raw[label] = (pos, neg)
         pos_c, neg_c = bounded_kde(pos), bounded_kde(neg)
         y_max[label] = max(float(pos_c.max()), float(neg_c.max()))
@@ -170,16 +138,14 @@ def _training(dataset_dir: str, labels: list[str]) -> tuple[dict, dict, dict]:
 
 
 def _batch(
-    dataset_dir: str, batch_id: str, labels: list[str], train_raw: dict, reshape: dict,
+    source, batch_id: str, labels: list[str], train_raw: dict, reshape: dict,
 ) -> tuple[dict, dict, dict]:
     """One test batch, every model. Also returns, per reshaped variant, each
     model's peak density with that variant's pick in place of the synthetic one
     (a large gamma squeezes the reshaped scores against 0 / 1 into a spike, so
     each pick keeps its own y-scale)."""
-    test_dir = os.path.join(dataset_dir, "test_scores")
     y_max, pick_max = {}, {}
-    mc_row = _read_row(os.path.join(test_dir, f"batch_{batch_id}_multiclass.csv"))
-    matrix = _parse(mc_row["incoming_test_scores"])
+    matrix = source.test_multiclass(batch_id)
     if matrix.ndim != 2 or matrix.shape[1] != len(labels):
         raise ValueError(f"batch {batch_id} multiclass matrix {matrix.shape} does not match {len(labels)} classes")
     mc_curves = [bounded_kde(matrix[:, i]) for i in range(len(labels))]
@@ -187,10 +153,8 @@ def _batch(
 
     ovr = {}
     for label in labels:
-        row = _read_row(os.path.join(test_dir, f"batch_{batch_id}_{label}.csv"))
-        inc = _parse(row["incoming_test_scores"])
-        sel_p = _parse(row.get("selected_p_scores", ""))
-        sel_n = _parse(row.get("selected_n_scores", ""))
+        row = source.test_binary(batch_id, label)
+        inc, sel_p, sel_n = row["incoming"], row["selP"], row["selN"]
         curves = [bounded_kde(inc), bounded_kde(sel_p), bounded_kde(sel_n)]
         scaled = list(curves)  # the curves allowed to set the shared y-scale
         entry = {
@@ -203,9 +167,8 @@ def _batch(
         }
         # Newer runs also store each incoming score's true 0/1 label: split the
         # batch into its real positives / negatives (absent on older runs).
-        labels_cell = row.get("incoming_test_labels", "")
-        if labels_cell:
-            truth = _parse(labels_cell).astype(int)
+        if row["labels"] is not None:
+            truth = row["labels"].astype(int)
             if truth.shape == inc.shape:
                 pos, neg = inc[truth == 1], inc[truth == 0]
                 pos_c, neg_c = bounded_kde(pos), bounded_kde(neg)
@@ -241,22 +204,23 @@ def _batch(
     return batch, y_max, pick_max
 
 
-def write_score_distributions(dataset_dir: str, out_dir: str, dataset_id: str) -> dict | None:
-    """Write scores/<dataset_id>/{training,batch_*}.json under out_dir.
-    Returns the manifest fragment, or None when the dataset has no score dumps."""
-    labels = _class_dirs(dataset_dir)
-    has_multiclass = os.path.isfile(os.path.join(dataset_dir, "multiclass", "training_distributions.csv"))
-    if not labels or not has_multiclass:
+def write_score_distributions(source, out_dir: str, dataset_id: str) -> dict | None:
+    """Write scores/<dataset_id>/{training,batch_*}.json under out_dir for one
+    dataset (a run_source dataset, CSV or Parquet). Returns the manifest
+    fragment, or None when the dataset has no score dumps."""
+    labels = _class_dirs(source)
+    if not labels or not source.has_multiclass_training():
         return None
 
-    batch_ids = _batch_ids(dataset_dir)
+    batch_ids = _batch_ids(source)
     shipped = batch_ids[:SCORE_BATCH_LIMIT]
 
-    training, train_max, train_raw = _training(dataset_dir, labels)
-    reshape = _reshape_trace(dataset_dir)
+    training, train_max, train_raw = _training(source, labels)
+    reshape = _reshape_trace(source)
+    source.load_test_batches(shipped)
     batches, test_max, pick_max = [], {}, {}
     for batch_id in shipped:
-        batch, b_max, b_pick_max = _batch(dataset_dir, batch_id, labels, train_raw, reshape)
+        batch, b_max, b_pick_max = _batch(source, batch_id, labels, train_raw, reshape)
         batches.append(batch)
         for model, value in b_max.items():
             test_max[model] = max(test_max.get(model, 0.0), value)

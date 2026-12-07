@@ -39,10 +39,11 @@ export default function GlobalMethodRankCard({ general, showTopline = true }) {
   const hasTopline = data.some((m) => m.isTopline)
   const hasGamma = data.some((m) => m.variant === 'gamma')
   const hasGamma1 = data.some((m) => m.variant === 'gamma1')
+  const hasRec = data.some((m) => m.variant === 'rec')
   const maxRank = Math.max(...data.map((m) => m.rank))
   const height = data.length * ROW_H + 24
   const legend = palette === VARIANT_PALETTES.family
-    ? `blue = classic, green = QuaDapt_cdt, orange = QuaDapt_ibdd, red = QuaDapt (_syn)${hasGamma ? ', purple = QuaDapt_gamma' : ''}${hasGamma1 ? ', dark purple = QuaDapt_gamma1' : ''}${hasTopline ? ', sage = _topline oracle' : ''}`
+    ? `blue = classic, green = QuaDapt_cdt, orange = QuaDapt_ibdd, red = QuaDapt (_syn)${hasGamma ? ', purple = QuaDapt_gamma' : ''}${hasGamma1 ? ', dark purple = QuaDapt_gamma1' : ''}${hasRec ? ', turquoise = QuaDapt_rec' : ''}${hasTopline ? ', sage = _topline oracle' : ''}`
     : `mint = our adapted (_syn)${hasTopline ? ', sage = _topline oracle' : ''}, grey = classic`
 
   return (

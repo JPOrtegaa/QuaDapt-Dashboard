@@ -45,7 +45,14 @@ method (One-vs-Rest, n binary detectors). This repo is the **dashboard only**.
     classic/cdt/ibdd/syn palette (royalblue/seagreen/darkorange/crimson, via
     `PaletteContext`). Runs with reshaped `<base>_gamma` / `<base>_gamma1` methods (e.g.
     `all_variants`) add `gamma` (mediumpurple) and `gamma1` (rebeccapurple) variants to the
-    boxes and the palette.
+    boxes and the palette; runs with `<base>_rec` methods (the `recommender` run) add `rec`
+    (darkturquoise, labelled QuaDapt_rec).
+  - Raw runs are CSV dumps or their Parquet conversion (`<run>_parquet/` with `_manifest/`;
+    future runs are Parquet only). All three scripts read them through
+    `scripts/run_source.py` (pandas + pyarrow, no import from the experiment repo), and the
+    same run must generate byte-identical JSON in either format. An `EXPERIMENTS` entry may
+    list `"dirs": [...]` (one experiment split across machines); a dataset in two of its
+    folders is an error.
   - Raw run folders under `results/` may be junctions into the experiment repo's `results/`
     (only ever read); the experiment repo's `results/ovr_results2` is in turn a junction
     into this repo's copy, so don't delete `results/ovr_results2` here.

@@ -22,7 +22,7 @@ grouped by source (`kaggle, uci, quapy, openml, ours, schumacher`).
 Regenerate and copy the artifact into `public/data/`:
 
 ```bash
-pip install pandas numpy scikit-learn scipy
+pip install -r requirements.txt   # pandas, numpy, scikit-learn, scipy, pyarrow
 npm run data       # python scripts/generate_datasets.py + copy into public/data
 ```
 
@@ -43,8 +43,12 @@ public/data/results/
 A run is declared in the `EXPERIMENTS` list at the top of
 `scripts/generate_results.py` (id, display name, raw folder under `results/`, and
 whether that folder is `grouped` by source or `flat`; flat runs get their source
-from `DATASET_SOURCE`). Drop the raw run folder into `results/`, add its entry,
-then:
+from `DATASET_SOURCE`). A raw folder can be ovr.py's CSV dump or its Parquet
+conversion (`<run>_parquet/`, recognised by its `_manifest/` folder; always flat)
+— both generate the same artifacts (`scripts/run_source.py` reads either). An
+experiment split across machines lists its folders as `"dirs": [...]` instead of
+`"dir"`; a dataset found in two of them is an error. Drop the raw run folder into
+`results/`, add its entry, then:
 
 ```bash
 npm run data:results               # regenerate every run present + copy into public/data
@@ -53,5 +57,7 @@ python scripts/generate_results.py ovr_corrected   # or just one run
 
 The Results tab's experiment switcher (top right) then lets you flip which run
 feeds the whole tab.
+
+Tests (Python): `python -m unittest discover tests -v`.
 
 See `CLAUDE.md` and `SPEC.md` for the architecture and the `datasets.json` contract.

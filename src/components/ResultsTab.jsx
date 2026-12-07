@@ -84,6 +84,9 @@ export default function ResultsTab() {
   const familyPalette = Boolean(activeExperiment?.detectors?.length)
   const hasGamma = Boolean(activeExperiment?.variants?.includes('gamma'))
   const hasGamma1 = Boolean(activeExperiment?.variants?.includes('gamma1'))
+  const hasRec = Boolean(activeExperiment?.variants?.includes('rec'))
+  // Gating detectors of the run, in the order they are named (cdt, ibdd).
+  const gates = (activeExperiment?.detectors ?? []).filter((d) => d === 'cdt' || d === 'ibdd')
   const palette = familyPalette ? VARIANT_PALETTES.family : VARIANT_PALETTES.default
   const toplineOn = hasTopline && showTopline
   const methodsMeta = manifestEntry
@@ -124,9 +127,13 @@ export default function ResultsTab() {
             Absolute error per test sample, computed from the <span className="mono">*_p_normalized</span> columns
             against true prevalence. Method families:{' '}
             <span className="fam" style={{ color: palette.classic }}>classic</span>,{' '}
-            <span className="fam" style={{ color: palette.cdt }}>QuaDapt_cdt</span> and{' '}
-            <span className="fam" style={{ color: palette.ibdd }}>QuaDapt_ibdd</span> (drift-gated: synthetic scores
-            on drift, training scores otherwise),{' '}
+            {gates.map((d, i) => (
+              <span key={d}>
+                {i > 0 && ' and '}
+                <span className="fam" style={{ color: palette[d] }}>QuaDapt_{d}</span>
+              </span>
+            ))}{' '}
+            (drift-gated: synthetic scores on drift, training scores otherwise),{' '}
             <span className="fam" style={{ color: palette.syn }}>QuaDapt (_syn)</span>
             {hasGamma && (
               <>
@@ -140,6 +147,13 @@ export default function ResultsTab() {
                 ,{' '}
                 <span className="fam" style={{ color: palette.gamma1 }}>QuaDapt_gamma1</span> (the same reshape,
                 searched from the training scores up to where the class means meet)
+              </>
+            )}
+            {hasRec && (
+              <>
+                ,{' '}
+                <span className="fam" style={{ color: palette.rec }}>QuaDapt_rec</span> (a recommender picks, per
+                batch and detector, the training scores, the gamma1 reshape or the synthetic scores)
               </>
             )}
             {toplineOn && (

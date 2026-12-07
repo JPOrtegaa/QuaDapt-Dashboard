@@ -25,7 +25,7 @@ in every run, computes:
     scores, under scores/<id>/, flagged as `scores` on the manifest entry
 
   * detector-gated runs only ("detectors" on the EXPERIMENTS entry): per-batch
-    AE box stats per base method x classic/cdt/ibdd/syn/gamma/gamma1 variant (all classes
+    AE box stats per base method x classic/cdt/ibdd/syn/gamma/gamma1/rec variant (all classes
     and per class), and the drift detectors' calibration distances, test
     statistics and per-batch flags (see scripts/drift_detectors.py)
 
@@ -34,6 +34,10 @@ results/generated/<experiment>/<id>.json, plus that experiment's manifest.json
 and general.json. A results/generated/experiments.json indexes the runs and
 drives the Results-tab experiment switcher. scripts/copy-results.mjs copies the
 whole tree into public/data/results/ so Vite serves it statically.
+
+Raw runs are read through scripts/run_source.py, so a run folder can be ovr.py's
+CSV dump or its Parquet conversion (<run>_parquet/, with a _manifest/ folder):
+the artifacts are byte-identical either way.
 
 Usage:  python scripts/generate_results.py [experiment-id ...]
         (no args = every experiment whose raw folder is present)
@@ -52,6 +56,7 @@ import numpy as np
 import pandas as pd
 
 from drift_detectors import build_detectors
+from run_source import list_datasets
 from score_distributions import write_score_distributions
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -60,16 +65,37 @@ OUT_DIR = os.path.join(ROOT, "results", "generated")
 
 # Every experiment run the dashboard can show, newest first — this is also the
 # order of the Results-tab switcher, whose default is the first entry.
-#   dir    raw run folder under results/ (not committed)
+#   dir    raw run folder under results/ (not committed): a CSV run, or a
+#          Parquet one (<run>_parquet/ with a _manifest/ folder)
+#   dirs   instead of dir: several folders holding one experiment between them
+#          (e.g. a run split across machines); a dataset in two of them is an
+#          error. Folders not present are warned about and skipped.
 #   layout "grouped" -> <dir>/<source>/<dataset>/<dataset>_results.csv
 #          "flat"    -> <dir>/<dataset>/<dataset>_results.csv, with the source
 #                       resolved per dataset id through DATASET_SOURCE
+#                       (Parquet runs are always flat)
 #   topline synthesize <base>_topline methods (per class, the better of base
 #          and its syn variant); absent/False leaves the run as-is
 #   detectors drift detectors that gate QuaDapt in this run (<base>_<detector>
 #          quantifiers): adds the `variantBoxes` and `detectors` blocks per
 #          dataset, and switches the UI to the classic/cdt/ibdd/syn/gamma palette
 EXPERIMENTS = [
+    {
+        # One experiment run on two servers (no dataset on both), stored as
+        # Parquet. IBDD is the only gating detector (no CDT); `_rec` methods are
+        # QuaDapt with the recommender picking training / gamma1 / synthetic
+        # scores per batch and detector.
+        "id": "recommender",
+        "name": "Recommender",
+        "dirs": ["ovr_results_recommender_aedes_parquet", "ovr_results_recommender_sabethes_parquet"],
+        "layout": "flat",
+        "desc": (
+            "All datasets but the 100-class plants, batch size 100 — classic, IBDD-gated, synthetic, "
+            "gamma / gamma1-reshaped and recommender (_rec) QuaDapt"
+        ),
+        "detectors": ["ibdd"],
+        "topline": True,
+    },
     {
         # One folder for every dataset (the Ours run, with gamma1 merged in, plus
         # the remaining datasets); IBDD gating exists on the Ours datasets only.
@@ -293,8 +319,12 @@ DETECTOR_SUFFIXES = ("cdt", "ibdd")
 # same reshape walked from gamma = 1 (the training scores) to where the class
 # means meet (the experiment repo's "mixing_gamma" scores source).
 RESHAPE_SUFFIXES = ("gamma", "gamma1")
-SUFFIX_VARIANTS = DETECTOR_SUFFIXES + RESHAPE_SUFFIXES
-VARIANT_ORDER = ["classic", "cdt", "ibdd", "syn", "gamma", "gamma1"]
+# Recommender QuaDapt: <base>_rec lets a recommender pick, per batch and
+# detector, which reference to use — the training scores, the gamma1 reshape
+# or the synthetic (MoSS) scores (recommender_trace.csv's chosen_source).
+RECOMMENDER_SUFFIXES = ("rec",)
+SUFFIX_VARIANTS = DETECTOR_SUFFIXES + RESHAPE_SUFFIXES + RECOMMENDER_SUFFIXES
+VARIANT_ORDER = ["classic", "cdt", "ibdd", "syn", "gamma", "gamma1", "rec"]
 
 # Native multiclass quantifiers have no OvR variants; the method x family box
 # plot leaves them out (mirrors the experiment repo's ours_distribution_analysis).
@@ -303,7 +333,7 @@ BOX_OUTLIER_CAP = 30
 
 
 def method_variant(name: str) -> str:
-    """classic / cdt / ibdd / syn / gamma / topline — mirrored by methodVariant()
+    """classic / cdt / ibdd / syn / gamma / gamma1 / rec / topline — mirrored by methodVariant()
     in src/lib/resultsDerive.js."""
     if name.endswith("_topline"):
         return "topline"
@@ -316,7 +346,7 @@ def method_variant(name: str) -> str:
 
 
 def variant_base(name: str) -> str:
-    """ACC_cdt -> ACC, DyS_gamma -> DyS, DySyn -> DyS, ACC -> ACC."""
+    """ACC_cdt -> ACC, DyS_gamma -> DyS, DyS_rec -> DyS, DySyn -> DyS, ACC -> ACC."""
     variant = method_variant(name)
     if variant == "syn":
         return syn_base(name)
@@ -425,17 +455,36 @@ def humanize(id_: str) -> str:
     return id_.replace("_", " ").title()
 
 
-def find_result_csvs(raw_dir: str, layout: str):
-    """Yield (group, csv_path) for one run. `group` is the source folder for a
-    grouped layout, None for a flat one (resolved per dataset id instead)."""
-    for dirpath, _dirnames, filenames in os.walk(raw_dir):
-        for fn in filenames:
-            if fn.endswith("_results.csv"):
-                group = None
-                if layout == "grouped":
-                    rel = os.path.relpath(dirpath, raw_dir)
-                    group = rel.split(os.sep)[0]
-                yield group, os.path.join(dirpath, fn)
+def experiment_dirs(exp: dict) -> list[str]:
+    """The raw folders (names under results/) one EXPERIMENTS entry reads."""
+    if "dirs" in exp:
+        return list(exp["dirs"])
+    return [exp["dir"]]
+
+
+class DuplicateDatasetError(ValueError):
+    pass
+
+
+def collect_datasets(run_dirs: list[str], layout: str) -> list:
+    """Every dataset of one experiment, across its raw folders (CSV or
+    Parquet), in processing order. `group` is the source folder for a grouped
+    layout, None for a flat one (resolved per dataset id instead). A dataset id
+    found in two folders raises DuplicateDatasetError — one experiment split
+    across machines must not silently pick one copy."""
+    first = {}  # dataset id -> the first source seen with it
+    sources = []
+    for run_dir in run_dirs:
+        for source in list_datasets(run_dir, layout):
+            id_ = slugify(source.name)
+            prev = first.setdefault(id_, source)
+            if prev.run_dir != run_dir:
+                raise DuplicateDatasetError(
+                    f"dataset {id_!r} is in two folders of one experiment: "
+                    f"{prev.run_dir} ({prev.name}) and {run_dir} ({source.name})"
+                )
+            sources.append(source)
+    return sorted(sources, key=lambda s: (s.group or "", s.sort_key))
 
 
 def clean(x, ndigits=4):
@@ -448,19 +497,17 @@ def clean(x, ndigits=4):
     return round(xf, ndigits)
 
 
-def compute_dataset(
-    group: str | None, csv_path: str, topline: bool = False, detectors: list | None = None,
-) -> dict | None:
-    fname = os.path.basename(csv_path)
-    prefix = fname[: -len("_results.csv")]
-    id_ = slugify(prefix)
+def compute_dataset(run_dataset, topline: bool = False, detectors: list | None = None) -> dict | None:
+    """One dataset's artifacts from a run_source dataset (CSV or Parquet)."""
+    group = run_dataset.group
+    id_ = slugify(run_dataset.name)
     source = GROUP_SOURCE.get(group, group) if group else DATASET_SOURCE.get(id_, "other")
     name = humanize(id_)
 
-    df = pd.read_csv(csv_path)
+    df = run_dataset.read_results()
     classes = [m.group(1) for c in df.columns if (m := REAL_COL_RE.match(c))]
     if not classes:
-        print(f"    ! skip {csv_path}: no class columns found")
+        print(f"    ! skip {run_dataset.label}: no class columns found")
         return None
 
     p_cols = [f"c{c}_p_normalized" for c in classes]
@@ -588,7 +635,7 @@ def compute_dataset(
         # Detector-gated runs: method x family boxes (real methods only) and
         # the detectors' calibration / per-batch flags.
         dataset["variantBoxes"] = variant_boxes(df, methods, classes)
-        det_block = build_detectors(os.path.dirname(csv_path), detectors, classes)
+        det_block = build_detectors(run_dataset, detectors, classes)
         if det_block:
             dataset["detectors"] = det_block
 
@@ -887,31 +934,36 @@ def build_experiment(exp: dict, datasets_meta: dict) -> dict | None:
     """Generate one run's artifacts under results/generated/<id>/.
     Returns its experiments.json index entry, or None if its raw folder is
     absent (a run someone else generated — leave whatever is on disk alone)."""
-    raw_dir = os.path.join(RESULTS_DIR, exp["dir"])
-    if not os.path.isdir(raw_dir):
-        print(f"! skip {exp['id']}: results/{exp['dir']}/ not present")
+    dirs = experiment_dirs(exp)
+    present = [d for d in dirs if os.path.isdir(os.path.join(RESULTS_DIR, d))]
+    if not present:
+        print(f"! skip {exp['id']}: {', '.join(f'results/{d}/' for d in dirs)} not present")
         return None
+    for d in dirs:
+        if d not in present:
+            print(f"! {exp['id']}: results/{d}/ not present — built from the other folders only")
+    sources = collect_datasets([os.path.join(RESULTS_DIR, d) for d in present], exp["layout"])
 
     out_dir = os.path.join(OUT_DIR, exp["id"])
     shutil.rmtree(out_dir, ignore_errors=True)
     os.makedirs(out_dir, exist_ok=True)
 
-    print(f"\n=== {exp['id']} ({exp['name']}) — results/{exp['dir']}/ ===")
+    print(f"\n=== {exp['id']} ({exp['name']}) — {', '.join(f'results/{d}/' for d in present)} ===")
     manifest = []
     general_records = []
     variants = set()
-    for group, csv_path in sorted(find_result_csvs(raw_dir, exp["layout"])):
-        rel = os.path.relpath(csv_path, raw_dir)
-        print(f"  {rel} ...", flush=True)
+    for run_dataset in sources:
+        prefix = f"{os.path.basename(run_dataset.run_dir)}/" if len(present) > 1 else ""
+        print(f"  {prefix}{run_dataset.label} ...", flush=True)
         result = compute_dataset(
-            group, csv_path, topline=exp.get("topline", False), detectors=exp.get("detectors"),
+            run_dataset, topline=exp.get("topline", False), detectors=exp.get("detectors"),
         )
         if result is None:
             continue
         dataset, manifest_entry, general_record = result
         variants.update(m["variant"] for m in dataset["methods"])
         try:
-            scores = write_score_distributions(os.path.dirname(csv_path), out_dir, dataset["id"])
+            scores = write_score_distributions(run_dataset, out_dir, dataset["id"])
         except ValueError as exc:
             # e.g. the binary synthetic datasets: one detector, but a 3-column
             # multiclass training dump — no score card rather than no run

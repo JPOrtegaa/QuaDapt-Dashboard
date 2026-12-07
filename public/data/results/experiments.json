@@ -1,5 +1,23 @@
 [
   {
+    "id": "recommender",
+    "name": "Recommender",
+    "desc": "All datasets but the 100-class plants, batch size 100 \u2014 classic, IBDD-gated, synthetic, gamma / gamma1-reshaped and recommender (_rec) QuaDapt",
+    "nDatasets": 27,
+    "detectors": [
+      "ibdd"
+    ],
+    "variants": [
+      "classic",
+      "ibdd",
+      "syn",
+      "gamma",
+      "gamma1",
+      "rec",
+      "topline"
+    ]
+  },
+  {
     "id": "all_variants",
     "name": "All variants",
     "desc": "All datasets, batch size 100 \u2014 classic, CDT-gated (IBDD on Ours), synthetic and gamma / gamma1-reshaped QuaDapt",
