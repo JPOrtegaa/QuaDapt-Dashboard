@@ -58,6 +58,64 @@
     }
   },
   {
+    "id": "fashion_mnist",
+    "name": "Fashion-MNIST",
+    "source": "kaggle",
+    "nClasses": 10,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "MS",
+    "bestMeanAE": 0.0221,
+    "synWinRate": 0.3391,
+    "familiesImproved": 2,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "X",
+      "syn": "X_syn",
+      "deltaMeanAE": -0.009
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 10,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "healthcare",
+    "name": "Healthcare",
+    "source": "kaggle",
+    "nClasses": 11,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "PACC_syn",
+    "bestMeanAE": 0.0771,
+    "synWinRate": 0.2841,
+    "familiesImproved": 1,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": -0.0178
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 11,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
     "id": "iris",
     "name": "Iris",
     "source": "kaggle",
@@ -77,6 +135,35 @@
     "nTopline": 10,
     "scores": {
       "nClasses": 3,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "music_genre",
+    "name": "Music Genre",
+    "source": "kaggle",
+    "nClasses": 11,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "PACC_syn",
+    "bestMeanAE": 0.0529,
+    "synWinRate": 0.2386,
+    "familiesImproved": 1,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": -0.0124
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 11,
       "nBatches": 25,
       "nBatchesTotal": 1000,
       "picks": [
@@ -116,6 +203,93 @@
     }
   },
   {
+    "id": "star_classification",
+    "name": "Star Classification",
+    "source": "kaggle",
+    "nClasses": 3,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "CC2",
+    "bestMeanAE": 0.028,
+    "synWinRate": 0.2893,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "MAX",
+      "syn": "MAX_syn",
+      "deltaMeanAE": 0.0136
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 3,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "student_performance_data",
+    "name": "Student Performance",
+    "source": "kaggle",
+    "nClasses": 5,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "CC2",
+    "bestMeanAE": 0.1075,
+    "synWinRate": 0.1266,
+    "familiesImproved": 1,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": -0.0115
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 5,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "zoo",
+    "name": "Zoo",
+    "source": "kaggle",
+    "nClasses": 7,
+    "nMethods": 52,
+    "nBatches": 1000,
+    "bestMethod": "CC2",
+    "bestMeanAE": 0.0235,
+    "synWinRate": 0.3319,
+    "familiesImproved": 2,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "MAX",
+      "syn": "MAX_syn",
+      "deltaMeanAE": -0.0206
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 7,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
     "id": "dataset_44478_amazon",
     "name": "Amazon Commerce (seed 0)",
     "source": "openml",
@@ -126,6 +300,64 @@
     "bestMeanAE": 0.019,
     "synWinRate": 0.5231,
     "familiesImproved": 6,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": -0.0064
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 50,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "dataset_44479_amazon",
+    "name": "Amazon Commerce (seed 1)",
+    "source": "openml",
+    "nClasses": 50,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "PCC",
+    "bestMeanAE": 0.0196,
+    "synWinRate": 0.3187,
+    "familiesImproved": 2,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": -0.0109
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 50,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "dataset_44480_amazon",
+    "name": "Amazon Commerce (seed 2)",
+    "source": "openml",
+    "nClasses": 50,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "PCC",
+    "bestMeanAE": 0.0194,
+    "synWinRate": 0.326,
+    "familiesImproved": 2,
     "nFamilies": 10,
     "biggestGain": {
       "base": "PACC",
@@ -290,6 +522,122 @@
     }
   },
   {
+    "id": "fabert",
+    "name": "Fabert",
+    "source": "openml",
+    "nClasses": 7,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "PACC",
+    "bestMeanAE": 0.0472,
+    "synWinRate": 0.2104,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "X",
+      "syn": "X_syn",
+      "deltaMeanAE": 0.0053
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 7,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "microaggregation2",
+    "name": "Microaggregation2",
+    "source": "openml",
+    "nClasses": 5,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "PACC",
+    "bestMeanAE": 0.098,
+    "synWinRate": 0.0216,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": 0.0884
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 5,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "dataset_313_spectrometer",
+    "name": "Spectrometer",
+    "source": "openml",
+    "nClasses": 18,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "PCC",
+    "bestMeanAE": 0.0358,
+    "synWinRate": 0.5331,
+    "familiesImproved": 6,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "ACC",
+      "syn": "ACC_syn",
+      "deltaMeanAE": -0.0235
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 18,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "avila",
+    "name": "Avila",
+    "source": "ours",
+    "nClasses": 12,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "MAX",
+    "bestMeanAE": 0.0647,
+    "synWinRate": 0.211,
+    "familiesImproved": 2,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": -0.016
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 12,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
     "id": "chessgame",
     "name": "Chess (King-Rook vs King)",
     "source": "ours",
@@ -319,6 +667,93 @@
     }
   },
   {
+    "id": "covertype",
+    "name": "Covertype",
+    "source": "ours",
+    "nClasses": 7,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "MS2",
+    "bestMeanAE": 0.079,
+    "synWinRate": 0.1081,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": 0.031
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 7,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "dermatology",
+    "name": "Dermatology",
+    "source": "ours",
+    "nClasses": 6,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "CC2",
+    "bestMeanAE": 0.007,
+    "synWinRate": 0.2878,
+    "familiesImproved": 2,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "MAX",
+      "syn": "MAX_syn",
+      "deltaMeanAE": -0.0042
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 6,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "har",
+    "name": "HAR",
+    "source": "ours",
+    "nClasses": 6,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "CC2",
+    "bestMeanAE": 0.0071,
+    "synWinRate": 0.3976,
+    "familiesImproved": 3,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "MAX",
+      "syn": "MAX_syn",
+      "deltaMeanAE": -0.0059
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 6,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
     "id": "land_use",
     "name": "Land Use",
     "source": "ours",
@@ -338,6 +773,64 @@
     "nTopline": 10,
     "scores": {
       "nClasses": 8,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "mfeat",
+    "name": "Mfeat",
+    "source": "ours",
+    "nClasses": 10,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "CC2",
+    "bestMeanAE": 0.0335,
+    "synWinRate": 0.1845,
+    "familiesImproved": 1,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": -0.0121
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 10,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "mfeat_icdm21",
+    "name": "Mfeat (ICDM'21)",
+    "source": "ours",
+    "nClasses": 3,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "ACC",
+    "bestMeanAE": 0.0946,
+    "synWinRate": 0.2455,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": 0.0497
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 3,
       "nBatches": 25,
       "nBatchesTotal": 1000,
       "picks": [
@@ -464,6 +957,64 @@
     }
   },
   {
+    "id": "walking",
+    "name": "Walking",
+    "source": "ours",
+    "nClasses": 22,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "PCC",
+    "bestMeanAE": 0.0362,
+    "synWinRate": 0.2318,
+    "familiesImproved": 1,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": -0.0095
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 22,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "academic_success",
+    "name": "Academic Success",
+    "source": "quapy",
+    "nClasses": 3,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "DyS",
+    "bestMeanAE": 0.0617,
+    "synWinRate": 0.1759,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": 0.0694
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 3,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
     "id": "digits",
     "name": "Digits",
     "source": "quapy",
@@ -483,6 +1034,64 @@
     "nTopline": 10,
     "scores": {
       "nClasses": 10,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "dry_bean",
+    "name": "Dry Bean",
+    "source": "quapy",
+    "nClasses": 7,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "DyS",
+    "bestMeanAE": 0.0122,
+    "synWinRate": 0.29,
+    "familiesImproved": 2,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "MAX",
+      "syn": "MAX_syn",
+      "deltaMeanAE": -0.0027
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 7,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "letter",
+    "name": "Letter",
+    "source": "quapy",
+    "nClasses": 26,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "CC2",
+    "bestMeanAE": 0.0116,
+    "synWinRate": 0.3801,
+    "familiesImproved": 4,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "ACC",
+      "syn": "ACC_syn",
+      "deltaMeanAE": -0.0255
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 26,
       "nBatches": 25,
       "nBatchesTotal": 1000,
       "picks": [
@@ -522,6 +1131,35 @@
     }
   },
   {
+    "id": "bike_sharing_data",
+    "name": "Bike Sharing",
+    "source": "schumacher",
+    "nClasses": 4,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "T50",
+    "bestMeanAE": 0.0757,
+    "synWinRate": 0.1515,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": 0.0223
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 4,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
     "id": "blog_feedback_data",
     "name": "Blog Feedback",
     "source": "schumacher",
@@ -541,6 +1179,64 @@
     "nTopline": 10,
     "scores": {
       "nClasses": 4,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "concrete_data",
+    "name": "Concrete",
+    "source": "schumacher",
+    "nClasses": 3,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "CC2",
+    "bestMeanAE": 0.0786,
+    "synWinRate": 0.4347,
+    "familiesImproved": 3,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": -0.0389
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 3,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "contraceptive_data",
+    "name": "Contraceptive",
+    "source": "schumacher",
+    "nClasses": 3,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "MAX",
+    "bestMeanAE": 0.1074,
+    "synWinRate": 0.0679,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": 0.0643
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 3,
       "nBatches": 25,
       "nBatchesTotal": 1000,
       "picks": [
@@ -609,6 +1305,93 @@
     }
   },
   {
+    "id": "energy_data",
+    "name": "Energy",
+    "source": "schumacher",
+    "nClasses": 3,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "DyS",
+    "bestMeanAE": 0.1241,
+    "synWinRate": 0.0921,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": 0.0664
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 3,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "fifa19_data",
+    "name": "FIFA 19",
+    "source": "schumacher",
+    "nClasses": 4,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "CC2",
+    "bestMeanAE": 0.0906,
+    "synWinRate": 0.2276,
+    "familiesImproved": 1,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": -0.0043
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 4,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "theorem_data",
+    "name": "First-order Theorem Proving",
+    "source": "schumacher",
+    "nClasses": 5,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "PACC",
+    "bestMeanAE": 0.0824,
+    "synWinRate": 0.0527,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": 0.0496
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 5,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
     "id": "news_popularity_data",
     "name": "News Popularity",
     "source": "schumacher",
@@ -653,6 +1436,64 @@
       "base": "PACC",
       "syn": "PACC_syn",
       "deltaMeanAE": 0.0291
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 3,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "superconductor_data",
+    "name": "Superconductor",
+    "source": "schumacher",
+    "nClasses": 4,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "T50",
+    "bestMeanAE": 0.0684,
+    "synWinRate": 0.1533,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": 0.0406
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 4,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "turk_student_eval_data",
+    "name": "Turkish Student Eval",
+    "source": "schumacher",
+    "nClasses": 3,
+    "nMethods": 62,
+    "nBatches": 1000,
+    "bestMethod": "DyS",
+    "bestMeanAE": 0.1507,
+    "synWinRate": 0.0827,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": 0.106
     },
     "nTopline": 10,
     "scores": {
@@ -725,6 +1566,25 @@
     }
   },
   {
+    "id": "global_covariate_shift2",
+    "name": "Global Covariate Shift 2",
+    "source": "synthetic",
+    "nClasses": 2,
+    "nMethods": 62,
+    "nBatches": 39,
+    "bestMethod": "MS",
+    "bestMeanAE": 0.0174,
+    "synWinRate": 0.2487,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "DyS",
+      "syn": "DySyn",
+      "deltaMeanAE": 0.0031
+    },
+    "nTopline": 10
+  },
+  {
     "id": "horizontal_mix",
     "name": "Horizontal Mix",
     "source": "synthetic",
@@ -761,5 +1621,53 @@
       "deltaMeanAE": 0.0028
     },
     "nTopline": 10
+  },
+  {
+    "id": "label_shift_5_5",
+    "name": "Label Shift (5,5)",
+    "source": "synthetic",
+    "nClasses": 2,
+    "nMethods": 62,
+    "nBatches": 39,
+    "bestMethod": "DyS_gamma1",
+    "bestMeanAE": 0.0026,
+    "synWinRate": 0.1051,
+    "familiesImproved": 2,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "MS2",
+      "syn": "MS2_syn",
+      "deltaMeanAE": -0.0008
+    },
+    "nTopline": 10
+  },
+  {
+    "id": "wine",
+    "name": "Wine",
+    "source": "uci",
+    "nClasses": 3,
+    "nMethods": 52,
+    "nBatches": 1000,
+    "bestMethod": "MS_syn",
+    "bestMeanAE": 0.0118,
+    "synWinRate": 0.4735,
+    "familiesImproved": 5,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "T50",
+      "syn": "T50_syn",
+      "deltaMeanAE": -0.0297
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 3,
+      "nBatches": 25,
+      "nBatchesTotal": 1000,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
   }
 ]
