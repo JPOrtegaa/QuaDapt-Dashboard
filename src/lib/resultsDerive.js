@@ -13,13 +13,14 @@ export const SAGE = '#c3e29a' // <base>_topline: per class, the better of base /
 // with drift detectors): the classic / cdt / ibdd / syn / gamma palette of
 // the experiment repo's analysis notebooks (royalblue / seagreen / darkorange
 // / crimson / mediumpurple), so the dashboard reads like those figures; gamma1
-// (the mixing-gamma reshape) is a darker purple, rebeccapurple, and rec (the
-// recommender, which the notebooks don't color yet) darkturquoise.
+// (the mixing-gamma reshape) is a darker purple, rebeccapurple, rec (the
+// recommender, which the notebooks don't color yet) darkturquoise, and det
+// (QuaDapt_Detector, uncolored in the notebooks too) gold.
 export const VARIANT_PALETTES = {
-  default: { classic: GREY, cdt: GREY, ibdd: GREY, syn: MINT, gamma: GREY, gamma1: GREY, rec: GREY, topline: SAGE },
+  default: { classic: GREY, cdt: GREY, ibdd: GREY, syn: MINT, gamma: GREY, gamma1: GREY, rec: GREY, det: GREY, topline: SAGE },
   family: {
     classic: '#4169e1', cdt: '#2e8b57', ibdd: '#ff8c00', syn: '#dc143c',
-    gamma: '#9370db', gamma1: '#663399', rec: '#00ced1', topline: SAGE,
+    gamma: '#9370db', gamma1: '#663399', rec: '#00ced1', det: '#ffd700', topline: SAGE,
   },
 }
 export const VARIANT_LABELS = {
@@ -30,6 +31,7 @@ export const VARIANT_LABELS = {
   gamma: 'QuaDapt_gamma',
   gamma1: 'QuaDapt_gamma1',
   rec: 'QuaDapt_rec',
+  det: 'QuaDapt_Detector',
   topline: '_topline',
 }
 
@@ -50,6 +52,7 @@ export function methodVariant(name) {
   if (name.endsWith('_gamma')) return 'gamma'
   if (name.endsWith('_gamma1')) return 'gamma1'
   if (name.endsWith('_rec')) return 'rec'
+  if (name.endsWith('_det')) return 'det'
   if (isSynName(name)) return 'syn'
   return 'classic'
 }
@@ -159,14 +162,19 @@ function quantile(sorted, p) {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (pos - lo)
 }
 
-// Dataset ids covered by every one of `generals` (runs don't share a dataset
-// list, so a cross-run aggregate is only fair over the intersection).
+// The datasets a run's cross-dataset method stats use: `methodPool` (the
+// datasets every method ran on, shipped only when that leaves some out), else
+// every dataset of the run.
+export function methodPoolIds(general) {
+  return general?.methodPool ?? general?.methodDatasetAE?.datasets ?? []
+}
+
+// Dataset ids in the method pool of every one of `generals` (runs don't share
+// a dataset list, so a cross-run aggregate is only fair over the intersection).
 export function sharedDatasetIds(generals) {
   if (!generals.length) return []
-  const sets = generals.map((g) => new Set(g.methodDatasetAE?.datasets ?? []))
-  return (generals[0].methodDatasetAE?.datasets ?? []).filter((id) =>
-    sets.every((s) => s.has(id)),
-  )
+  const sets = generals.map((g) => new Set(methodPoolIds(g)))
+  return methodPoolIds(generals[0]).filter((id) => sets.every((s) => s.has(id)))
 }
 
 // Macro-aggregate one run over `datasetIds`: the unit is a dataset's mean AE,

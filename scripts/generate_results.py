@@ -25,7 +25,7 @@ in every run, computes:
     scores, under scores/<id>/, flagged as `scores` on the manifest entry
 
   * detector-gated runs only ("detectors" on the EXPERIMENTS entry): per-batch
-    AE box stats per base method x classic/cdt/ibdd/syn/gamma/gamma1/rec variant (all classes
+    AE box stats per base method x classic/cdt/ibdd/syn/gamma/gamma1/rec/det variant (all classes
     and per class), and the drift detectors' calibration distances, test
     statistics and per-batch flags (see scripts/drift_detectors.py)
 
@@ -84,14 +84,16 @@ EXPERIMENTS = [
         # One experiment run on two servers (no dataset on both), stored as
         # Parquet. IBDD is the only gating detector (no CDT); `_rec` methods are
         # QuaDapt with the recommender picking training / gamma1 / synthetic
-        # scores per batch and detector.
+        # scores per batch and detector; `_det` methods (QuaDapt_Detector, a
+        # later run stored as each dataset's `+det` Parquet part) gate on IBDD
+        # and pick gamma1 / synthetic on drift.
         "id": "recommender",
         "name": "Recommender",
         "dirs": ["ovr_results_recommender_aedes_parquet", "ovr_results_recommender_sabethes_parquet"],
         "layout": "flat",
         "desc": (
             "All datasets but the 100-class plants, batch size 100 — classic, IBDD-gated, synthetic, "
-            "gamma / gamma1-reshaped and recommender (_rec) QuaDapt"
+            "gamma / gamma1-reshaped, recommender (_rec) and detector (_det) QuaDapt"
         ),
         "detectors": ["ibdd"],
         "topline": True,
@@ -323,8 +325,13 @@ RESHAPE_SUFFIXES = ("gamma", "gamma1")
 # detector, which reference to use — the training scores, the gamma1 reshape
 # or the synthetic (MoSS) scores (recommender_trace.csv's chosen_source).
 RECOMMENDER_SUFFIXES = ("rec",)
-SUFFIX_VARIANTS = DETECTOR_SUFFIXES + RESHAPE_SUFFIXES + RECOMMENDER_SUFFIXES
-VARIANT_ORDER = ["classic", "cdt", "ibdd", "syn", "gamma", "gamma1", "rec"]
+# QuaDapt_Detector: <base>_det — a drift detector (IBDD) gates every batch; no
+# drift -> the base quantifier (training scores), drift -> the closer of the
+# gamma1 reshape and the synthetic scores (detector_qnt_trace's chosen_source).
+# Like <base>_rec without "training" as a drift-time candidate.
+QUADAPT_DETECTOR_SUFFIXES = ("det",)
+SUFFIX_VARIANTS = DETECTOR_SUFFIXES + RESHAPE_SUFFIXES + RECOMMENDER_SUFFIXES + QUADAPT_DETECTOR_SUFFIXES
+VARIANT_ORDER = ["classic", "cdt", "ibdd", "syn", "gamma", "gamma1", "rec", "det"]
 
 # Native multiclass quantifiers have no OvR variants; the method x family box
 # plot leaves them out (mirrors the experiment repo's ours_distribution_analysis).
@@ -333,7 +340,7 @@ BOX_OUTLIER_CAP = 30
 
 
 def method_variant(name: str) -> str:
-    """classic / cdt / ibdd / syn / gamma / gamma1 / rec / topline — mirrored by methodVariant()
+    """classic / cdt / ibdd / syn / gamma / gamma1 / rec / det / topline — mirrored by methodVariant()
     in src/lib/resultsDerive.js."""
     if name.endswith("_topline"):
         return "topline"
@@ -871,10 +878,20 @@ def build_general(records, datasets_meta):
     # (absent on toplines) so the UI can drop the oracles without leaving the
     # real methods' ranks shifted. Syn variants and toplines flagged for
     # coloring (`isTopline` only present on topline entries).
+    #
+    # Method pool: methods missing from some datasets (the IBDD-gated _ibdd /
+    # _det ones skip datasets too small for IBDD) would otherwise be averaged
+    # over an easier or harder subset, so ranks — and the UI's mean-AE card —
+    # use only the datasets where every method ran. Kept to all datasets when
+    # that would drop half of them or more (then partial methods stay hidden).
+    all_names = set().union(*(rec["methodRanks"] for rec in records)) if records else set()
+    pool = [rec for rec in records if all_names <= rec["methodRanks"].keys()]
+    if len(pool) * 2 <= len(records):
+        pool = records
     rank_lists = {}
     rank_lists_no_topline = {}
     topline_names = set()
-    for rec in records:
+    for rec in pool:
         for name, rank in rec["methodRanks"].items():
             rank_lists.setdefault(name, []).append(rank)
         for name, rank in rec["methodRanksNoTopline"].items():
@@ -920,6 +937,8 @@ def build_general(records, datasets_meta):
         "predictors": predictors,
         "methodRanking": method_ranking,
         "methodDatasetAE": {"datasets": ae_dataset_ids, "byMethod": method_dataset_ae},
+        # Only when it is a strict subset (absent = every dataset).
+        **({"methodPool": [rec["id"] for rec in pool]} if len(pool) < len(records) else {}),
         "summary": {
             "datasetsImproved": len(improved),
             "meanWinRate": clean(np.mean(win_rates), 4) if win_rates else None,
@@ -990,6 +1009,9 @@ def build_experiment(exp: dict, datasets_meta: dict) -> dict | None:
     joined = sum(1 for r in general_records if crosswalk(r["id"]) in datasets_meta)
     print(f"  wrote {len(manifest)} datasets to {out_dir}")
     print(f"  general.json: {len(manifest)} datasets, {joined} joined to datasets.json metadata")
+    if "methodPool" in general:
+        dropped = sorted(set(general["methodDatasetAE"]["datasets"]) - set(general["methodPool"]))
+        print(f"  method ranking / mean AE over {len(general['methodPool'])} datasets (not every method ran on {', '.join(dropped)})")
 
     return index_entry(exp, len(manifest), variants)
 

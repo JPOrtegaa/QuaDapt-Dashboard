@@ -3,7 +3,7 @@ import { BarsIcon } from '../../Icons'
 import CompareToggle from '../CompareToggle'
 import MethodRunCompareChart from '../MethodRunCompareChart'
 import {
-  aggregateMethodAE, buildRunCompareRows, sharedDatasetIds,
+  aggregateMethodAE, buildRunCompareRows, methodPoolIds, sharedDatasetIds,
 } from '../../../lib/resultsDerive'
 
 // Cross-dataset mean AE per method. Unlike the per-dataset card, the unit here
@@ -29,7 +29,7 @@ export default function GlobalMethodAECard({
 
   const datasetIds = compare
     ? sharedDatasetIds(generals)
-    : (general.methodDatasetAE?.datasets ?? [])
+    : methodPoolIds(general)
   const sources = compare ? runs : [{ id: referenceId, name: 'this run' }]
   const statsByRun = Object.fromEntries(
     sources.map((e, i) => [e.id, aggregateMethodAE(compare ? generals[i] : general, datasetIds)]),
@@ -44,8 +44,10 @@ export default function GlobalMethodAECard({
     showTopline,
   )
 
+  const nAll = general.methodDatasetAE?.datasets?.length ?? general.nDatasets
   const parts = [
-    `mean of per-dataset mean AE over ${datasetIds.length} datasets`,
+    `mean of per-dataset mean AE over ${datasetIds.length} datasets${
+      !compare && datasetIds.length < nAll ? ` (of ${nAll}: those every method ran on)` : ''}`,
     'whisker = IQR across datasets (Q1–Q3)',
   ]
   if (compare) parts.unshift(`${rows.length} methods shared by ${runs.length} runs`)

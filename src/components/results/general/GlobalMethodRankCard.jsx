@@ -22,16 +22,19 @@ function RankTooltip({ active, payload, total }) {
 }
 
 // Average rank of each method across every dataset it appears in (1 = best).
-// Restricted to methods present in ALL datasets so the ranks are comparable.
+// Restricted to methods present in ALL datasets so the ranks are comparable;
+// when some methods skip datasets, the generator ranks over `methodPool` (the
+// datasets every method ran on) instead, so those methods are kept.
 // Without toplines the artifact's second rank pool (`meanRankNoTopline`, real
 // methods ranked among themselves) is plotted, so dropping the oracles doesn't
 // leave every real method's rank shifted by the toplines above it.
 export default function GlobalMethodRankCard({ general, showTopline = true }) {
+  const total = general.methodPool?.length ?? general.nDatasets
   const pool = showTopline
     ? general.methodRanking
     : general.methodRanking.filter((m) => !m.isTopline)
   const data = pool
-    .filter((m) => m.coverage === general.nDatasets)
+    .filter((m) => m.coverage === total)
     .map((m) => ({ ...m, rank: showTopline ? m.meanRank : m.meanRankNoTopline ?? m.meanRank }))
     .sort((a, b) => a.rank - b.rank)
   const excluded = pool.length - data.length
@@ -40,10 +43,11 @@ export default function GlobalMethodRankCard({ general, showTopline = true }) {
   const hasGamma = data.some((m) => m.variant === 'gamma')
   const hasGamma1 = data.some((m) => m.variant === 'gamma1')
   const hasRec = data.some((m) => m.variant === 'rec')
+  const hasDet = data.some((m) => m.variant === 'det')
   const maxRank = Math.max(...data.map((m) => m.rank))
   const height = data.length * ROW_H + 24
   const legend = palette === VARIANT_PALETTES.family
-    ? `blue = classic, green = QuaDapt_cdt, orange = QuaDapt_ibdd, red = QuaDapt (_syn)${hasGamma ? ', purple = QuaDapt_gamma' : ''}${hasGamma1 ? ', dark purple = QuaDapt_gamma1' : ''}${hasRec ? ', turquoise = QuaDapt_rec' : ''}${hasTopline ? ', sage = _topline oracle' : ''}`
+    ? `blue = classic, green = QuaDapt_cdt, orange = QuaDapt_ibdd, red = QuaDapt (_syn)${hasGamma ? ', purple = QuaDapt_gamma' : ''}${hasGamma1 ? ', dark purple = QuaDapt_gamma1' : ''}${hasRec ? ', turquoise = QuaDapt_rec' : ''}${hasDet ? ', gold = QuaDapt_Detector' : ''}${hasTopline ? ', sage = _topline oracle' : ''}`
     : `mint = our adapted (_syn)${hasTopline ? ', sage = _topline oracle' : ''}, grey = classic`
 
   return (
@@ -51,7 +55,7 @@ export default function GlobalMethodRankCard({ general, showTopline = true }) {
       wide
       icon={<BarsIcon />}
       title="Global method ranking — mean rank across all datasets"
-      subtitle={`lower = better · ${legend}${excluded ? ` · ${excluded} partial-coverage methods hidden` : ''}`}
+      subtitle={`lower = better${total < general.nDatasets ? ` · over the ${total} of ${general.nDatasets} datasets every method ran on` : ''} · ${legend}${excluded ? ` · ${excluded} partial-coverage methods hidden` : ''}`}
       style={{ padding: '22px 24px' }}
     >
       <div style={{ width: '100%', height }}>
@@ -74,7 +78,7 @@ export default function GlobalMethodRankCard({ general, showTopline = true }) {
               interval={0}
               tick={<MethodTick fontSize={10} />}
             />
-            <Tooltip content={<RankTooltip total={general.nDatasets} />} cursor={{ fill: 'rgba(255,255,255,.04)' }} />
+            <Tooltip content={<RankTooltip total={total} />} cursor={{ fill: 'rgba(255,255,255,.04)' }} />
             <Bar dataKey="rank" radius={[0, 3, 3, 0]} maxBarSize={11} isAnimationActive animationDuration={700}>
               {data.map((m) => (
                 <Cell key={m.name} fill={methodColor(m, palette)} />

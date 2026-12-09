@@ -2,7 +2,7 @@
   {
     "id": "recommender",
     "name": "Recommender",
-    "desc": "All datasets but the 100-class plants, batch size 100 \u2014 classic, IBDD-gated, synthetic, gamma / gamma1-reshaped and recommender (_rec) QuaDapt",
+    "desc": "All datasets but the 100-class plants, batch size 100 \u2014 classic, IBDD-gated, synthetic, gamma / gamma1-reshaped, recommender (_rec) and detector (_det) QuaDapt",
     "nDatasets": 59,
     "detectors": [
       "ibdd"
@@ -14,6 +14,7 @@
       "gamma",
       "gamma1",
       "rec",
+      "det",
       "topline"
     ]
   },

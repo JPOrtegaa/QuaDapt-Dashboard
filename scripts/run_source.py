@@ -20,6 +20,9 @@ Parquet run (<run>_parquet/, told apart by its _manifest/ folder):
 
   _manifest/<dataset>.json                 one per finished dataset
   <table>/<dataset>.parquet                one file per table and dataset
+  _manifest/<dataset>+<part>.json,         a later run converted as a part of this
+  <table>/<dataset>+<part>.parquet         one (only new rows, e.g. the {base}_det
+                                           methods): read together with the dataset
 
 Parquet differences the readers absorb: `results` is long (one row per CSV row
 and class, classes in manifest["results_classes"] order), list cells are real
@@ -44,6 +47,10 @@ import pandas as pd
 csv.field_size_limit(10**8)
 
 MANIFEST_DIR = "_manifest"
+# A later run that only adds quantifiers to a converted one (e.g. the
+# {base}_det detector run on top of the recommender run) is stored as a part:
+# <table>/<dataset>+<part>.parquet and _manifest/<dataset>+<part>.json.
+PART_SEP = "+"
 RESULTS_SUFFIX = "_results.csv"
 # ovr.py names batch files batch_{batch_index:04d}_<label>.csv; the score
 # artifacts keep that zero-padded id, so Parquet batch indices are padded alike.
@@ -256,37 +263,61 @@ class ParquetDataset:
 
     format = "parquet"
 
-    def __init__(self, run_dir: str, name: str, manifest: dict | None = None):
+    def __init__(self, run_dir: str, name: str, manifest: dict | None = None, parts: dict | None = None):
         self.run_dir = run_dir
         self.name = name
         if manifest is None:
             with open(os.path.join(run_dir, MANIFEST_DIR, f"{name}.json"), encoding="utf-8") as f:
                 manifest = json.load(f)
         self.manifest = manifest
+        # Parts of the run converted on top of this dataset ({part: manifest}):
+        # their tables are <table>/<dataset>+<part>.parquet and only add rows.
+        self.parts = dict(parts or {})
         self.group = None
         # Same key a flat CSV run sorts this dataset by, so the processing order
         # (and with it general.json's dataset order) matches the CSV run's.
         self.sort_key = os.path.join(name, f"{name}{RESULTS_SUFFIX}")
-        self.label = f"{name} [parquet]"
+        self.label = f"{name} [parquet{''.join(f' +{p}' for p in sorted(self.parts))}]"
         self._test = None  # {(batch_index, folder name or "multiclass"): row}
         self._train = None  # {folder name: (pos, neg)}
 
-    def _path(self, table: str) -> str | None:
-        path = os.path.join(self.run_dir, table, f"{self.name}.parquet")
-        return path if os.path.isfile(path) else None
+    def _stems(self) -> list[tuple[str, dict]]:
+        """(file stem, manifest) of the dataset's own tables, then each part's."""
+        return [(self.name, self.manifest)] + [
+            (f"{self.name}{PART_SEP}{part}", self.parts[part]) for part in sorted(self.parts)
+        ]
+
+    def _paths(self, table: str) -> list[tuple[str, dict]]:
+        out = []
+        for stem, manifest in self._stems():
+            path = os.path.join(self.run_dir, table, f"{stem}.parquet")
+            if os.path.isfile(path):
+                out.append((path, manifest))
+        return out
 
     def _read(self, table: str, columns: list[str], filters=None) -> pd.DataFrame | None:
-        path = self._path(table)
-        if path is None:
+        """The table's rows from the dataset's own file and every part's."""
+        frames = [pd.read_parquet(path, columns=columns, filters=filters) for path, _ in self._paths(table)]
+        if not frames:
             return None
-        return pd.read_parquet(path, columns=columns, filters=filters)
+        return frames[0] if len(frames) == 1 else pd.concat(frames, ignore_index=True)
 
     def read_results(self) -> pd.DataFrame:
-        long = self._read("results", ["qnt", "batch_index", "t", "class", *RESULT_KINDS])
-        if long is None:
-            raise FileNotFoundError(f"{self.run_dir}: no results table for {self.name}")
+        # Each file is long in its own manifest's class order, so each is made
+        # wide on its own; the parts are then appended in the run's columns.
+        columns = ["qnt", "batch_index", "t", "class", *RESULT_KINDS]
         header = (self.manifest.get("headers") or {}).get("results")
-        return results_long_to_wide(long, [str(c) for c in self.manifest["results_classes"]], header)
+        own_classes = [str(c) for c in self.manifest["results_classes"]]
+        frames = []
+        for path, manifest in self._paths("results"):
+            classes = [str(c) for c in manifest["results_classes"]]
+            if set(classes) != set(own_classes):
+                raise ValueError(f"{path}: classes {classes} differ from the run's {own_classes}")
+            wide = results_long_to_wide(pd.read_parquet(path, columns=columns), classes, header)
+            frames.append(wide if not frames else wide.reindex(columns=frames[0].columns))
+        if not frames:
+            raise FileNotFoundError(f"{self.run_dir}: no results table for {self.name}")
+        return frames[0] if len(frames) == 1 else pd.concat(frames, ignore_index=True)
 
     # drift detectors
     def detector_trace(self) -> pd.DataFrame | None:
@@ -400,19 +431,31 @@ def list_datasets(run_dir: str, layout: str = "flat") -> list:
     if is_parquet_run(run_dir):
         if layout == "grouped":
             raise ValueError(f"{run_dir}: a Parquet run has no source folders; use layout 'flat'")
-        out = []
+        own, parts = {}, {}
         manifest_dir = os.path.join(run_dir, MANIFEST_DIR)
         for fn in sorted(os.listdir(manifest_dir)):
             if not fn.endswith(".json"):
                 continue
             with open(os.path.join(manifest_dir, fn), encoding="utf-8") as f:
                 manifest = json.load(f)
-            name = manifest.get("dataset") or fn[: -len(".json")]
+            stem = fn[: -len(".json")]
+            part = manifest.get("part")
+            if part is None and PART_SEP in stem:
+                part = stem.split(PART_SEP, 1)[1]
+            name = manifest.get("dataset") or stem.split(PART_SEP, 1)[0]
+            label = f"{name}{PART_SEP}{part}" if part else name
             if manifest.get("complete") is False:
-                print(f"    ! skip {name}: Parquet manifest says incomplete")
+                print(f"    ! skip {label}: Parquet manifest says incomplete")
                 continue
-            out.append(ParquetDataset(run_dir, name, manifest))
-        return out
+            if part:
+                if manifest.get("empty"):
+                    continue  # the part ran nothing on this dataset (no tables)
+                parts.setdefault(name, {})[part] = manifest
+            else:
+                own[name] = manifest
+        for name in sorted(set(parts) - set(own)):
+            print(f"    ! skip {name}: only part(s) {sorted(parts[name])}, no run manifest")
+        return [ParquetDataset(run_dir, name, own[name], parts.get(name)) for name in sorted(own)]
 
     out = []
     for dirpath, _dirnames, filenames in os.walk(run_dir):

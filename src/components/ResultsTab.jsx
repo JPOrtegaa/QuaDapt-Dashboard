@@ -85,6 +85,7 @@ export default function ResultsTab() {
   const hasGamma = Boolean(activeExperiment?.variants?.includes('gamma'))
   const hasGamma1 = Boolean(activeExperiment?.variants?.includes('gamma1'))
   const hasRec = Boolean(activeExperiment?.variants?.includes('rec'))
+  const hasDet = Boolean(activeExperiment?.variants?.includes('det'))
   // Gating detectors of the run, in the order they are named (cdt, ibdd).
   const gates = (activeExperiment?.detectors ?? []).filter((d) => d === 'cdt' || d === 'ibdd')
   const palette = familyPalette ? VARIANT_PALETTES.family : VARIANT_PALETTES.default
@@ -154,6 +155,13 @@ export default function ResultsTab() {
                 ,{' '}
                 <span className="fam" style={{ color: palette.rec }}>QuaDapt_rec</span> (a recommender picks, per
                 batch and detector, the training scores, the gamma1 reshape or the synthetic scores)
+              </>
+            )}
+            {hasDet && (
+              <>
+                ,{' '}
+                <span className="fam" style={{ color: palette.det }}>QuaDapt_Detector</span> (IBDD-gated: training
+                scores without drift; on drift, the closer of the gamma1 reshape and the synthetic scores)
               </>
             )}
             {toplineOn && (

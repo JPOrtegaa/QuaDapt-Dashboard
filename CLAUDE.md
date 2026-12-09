@@ -46,7 +46,16 @@ method (One-vs-Rest, n binary detectors). This repo is the **dashboard only**.
     `PaletteContext`). Runs with reshaped `<base>_gamma` / `<base>_gamma1` methods (e.g.
     `all_variants`) add `gamma` (mediumpurple) and `gamma1` (rebeccapurple) variants to the
     boxes and the palette; runs with `<base>_rec` methods (the `recommender` run) add `rec`
-    (darkturquoise, labelled QuaDapt_rec).
+    (darkturquoise, labelled QuaDapt_rec), and `<base>_det` methods (QuaDapt_Detector, also in
+    `recommender`) add `det` (gold, labelled QuaDapt_Detector).
+  - A Parquet run can carry **parts**: a later run converted into the same folder as
+    `<table>/<dataset>+<part>.parquet` + `_manifest/<dataset>+<part>.json` (the `_det` methods
+    are the `+det` part of the recommender run). `run_source.py` reads each dataset together
+    with its parts; a part flagged `empty` (dataset too small for IBDD) is skipped.
+  - General page method ranking + mean-AE cards use `general.json`'s `methodPool` (the
+    datasets every method ran on, e.g. 56/59 in `recommender` since `_ibdd`/`_det` skip
+    iris/wine/zoo) so partial-coverage methods show and compare like-for-like; the field is
+    absent when every method covers every dataset.
   - Raw runs are CSV dumps or their Parquet conversion (`<run>_parquet/` with `_manifest/`;
     future runs are Parquet only). All three scripts read them through
     `scripts/run_source.py` (pandas + pyarrow, no import from the experiment repo), and the
