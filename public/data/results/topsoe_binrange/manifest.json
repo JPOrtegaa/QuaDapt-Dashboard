@@ -1084,7 +1084,7 @@
   },
   {
     "id": "global_covariate_shift2",
-    "name": "Global Covariate Shift 2",
+    "name": "Global Covariate Shift (c=50)",
     "source": "synthetic",
     "nClasses": 2,
     "nMethods": 21,
@@ -1103,7 +1103,7 @@
   },
   {
     "id": "horizontal_mix",
-    "name": "Horizontal Mix",
+    "name": "Horizontal Mix (c=50)",
     "source": "synthetic",
     "nClasses": 2,
     "nMethods": 21,
@@ -1122,7 +1122,7 @@
   },
   {
     "id": "label_shift_1_1",
-    "name": "Label Shift (1,1)",
+    "name": "Label Shift (c=1)",
     "source": "synthetic",
     "nClasses": 2,
     "nMethods": 21,
@@ -1141,7 +1141,7 @@
   },
   {
     "id": "label_shift_5_5",
-    "name": "Label Shift (5,5)",
+    "name": "Label Shift (c=5)",
     "source": "synthetic",
     "nClasses": 2,
     "nMethods": 21,

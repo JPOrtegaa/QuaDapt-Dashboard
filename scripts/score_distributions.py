@@ -32,8 +32,9 @@ The files are read through scripts/run_source.py, so a run converted to
 Parquet (training_binary / training_multiclass / test_scores_* / reshape_trace
 tables) gives the same artifacts as its CSV dump.
 
-Only the first SCORE_BATCH_LIMIT batches ship; the manifest records how many
-exist. Curves are stored as integers scaled by SCORE_SCALE to keep the files
+Only the first SCORE_BATCH_LIMIT batches ship, unless the caller asks for all
+of them (generate_results.py's SCORE_ALL_BATCHES datasets); the manifest records
+how many exist. Curves are stored as integers scaled by SCORE_SCALE to keep the files
 small (a 50-class dataset has 200 curves per batch).
 """
 
@@ -115,15 +116,36 @@ def _reshape_trace(source) -> dict:
     return source.reshape_picks()
 
 
-def _training(source, labels: list[str]) -> tuple[dict, dict, dict]:
+def _multiclass_columns(matrix: np.ndarray, classes: list[str], what: str) -> np.ndarray:
+    """The class-probability columns of a multiclass score dump. A binary run's
+    training dump carries the true 0/1 label as an extra last column
+    ([p(class 0), p(class 1), label]); that column is dropped."""
+    if matrix.ndim == 2 and matrix.shape[1] == len(classes) + 1:
+        last = matrix[:, -1]
+        if np.all((last == 0) | (last == 1)):
+            matrix = matrix[:, :-1]
+    if matrix.ndim != 2 or matrix.shape[1] != len(classes):
+        raise ValueError(f"{what} multiclass matrix {matrix.shape} does not match {len(classes)} classes")
+    return matrix
+
+
+def _multiclass_classes(labels: list[str], classes: list[str] | None) -> list[str]:
+    """The class columns of the multiclass model: one per detector, except on a
+    binary dataset, where the run trains a single detector (the positive class
+    vs. the other) but the model still has both class columns. (The card hides
+    the multiclass view on binary datasets; its curves are still written.)"""
+    if len(labels) == 1 and classes is not None and len(classes) == 2:
+        return [str(c) for c in classes]
+    return labels
+
+
+def _training(source, labels: list[str], mc_classes: list[str]) -> tuple[dict, dict, dict]:
     """Every model's training curves plus each model's peak density (the card
     keeps one y-scale per detector so a 5-positive class can't squash the rest),
     and the raw (pos, neg) training scores per detector for the reshaped picks."""
     y_max = {}
-    matrix = source.training_multiclass()
-    if matrix.ndim != 2 or matrix.shape[1] != len(labels):
-        raise ValueError(f"multiclass training matrix {matrix.shape} does not match {len(labels)} classes")
-    mc_curves = [bounded_kde(matrix[:, i]) for i in range(len(labels))]
+    matrix = _multiclass_columns(source.training_multiclass(), mc_classes, "training")
+    mc_curves = [bounded_kde(matrix[:, i]) for i in range(len(mc_classes))]
     y_max["multiclass"] = max(float(c.max()) for c in mc_curves)
 
     ovr, raw = {}, {}
@@ -138,17 +160,15 @@ def _training(source, labels: list[str]) -> tuple[dict, dict, dict]:
 
 
 def _batch(
-    source, batch_id: str, labels: list[str], train_raw: dict, reshape: dict,
+    source, batch_id: str, labels: list[str], mc_classes: list[str], train_raw: dict, reshape: dict,
 ) -> tuple[dict, dict, dict]:
     """One test batch, every model. Also returns, per reshaped variant, each
     model's peak density with that variant's pick in place of the synthetic one
     (a large gamma squeezes the reshaped scores against 0 / 1 into a spike, so
     each pick keeps its own y-scale)."""
     y_max, pick_max = {}, {}
-    matrix = source.test_multiclass(batch_id)
-    if matrix.ndim != 2 or matrix.shape[1] != len(labels):
-        raise ValueError(f"batch {batch_id} multiclass matrix {matrix.shape} does not match {len(labels)} classes")
-    mc_curves = [bounded_kde(matrix[:, i]) for i in range(len(labels))]
+    matrix = _multiclass_columns(source.test_multiclass(batch_id), mc_classes, f"batch {batch_id}")
+    mc_curves = [bounded_kde(matrix[:, i]) for i in range(len(mc_classes))]
     y_max["multiclass"] = max(float(c.max()) for c in mc_curves)
 
     ovr = {}
@@ -204,23 +224,28 @@ def _batch(
     return batch, y_max, pick_max
 
 
-def write_score_distributions(source, out_dir: str, dataset_id: str) -> dict | None:
+def write_score_distributions(
+    source, out_dir: str, dataset_id: str, classes: list[str] | None = None, all_batches: bool = False,
+) -> dict | None:
     """Write scores/<dataset_id>/{training,batch_*}.json under out_dir for one
-    dataset (a run_source dataset, CSV or Parquet). Returns the manifest
-    fragment, or None when the dataset has no score dumps."""
+    dataset (a run_source dataset, CSV or Parquet). `classes`: the dataset's
+    class labels (a binary dataset's two multiclass columns). `all_batches`:
+    ship every test batch instead of the first SCORE_BATCH_LIMIT. Returns the
+    manifest fragment, or None when the dataset has no score dumps."""
     labels = _class_dirs(source)
     if not labels or not source.has_multiclass_training():
         return None
+    mc_classes = _multiclass_classes(labels, classes)
 
     batch_ids = _batch_ids(source)
-    shipped = batch_ids[:SCORE_BATCH_LIMIT]
+    shipped = batch_ids if all_batches else batch_ids[:SCORE_BATCH_LIMIT]
 
-    training, train_max, train_raw = _training(source, labels)
+    training, train_max, train_raw = _training(source, labels, mc_classes)
     reshape = _reshape_trace(source)
     source.load_test_batches(shipped)
     batches, test_max, pick_max = [], {}, {}
     for batch_id in shipped:
-        batch, b_max, b_pick_max = _batch(source, batch_id, labels, train_raw, reshape)
+        batch, b_max, b_pick_max = _batch(source, batch_id, labels, mc_classes, train_raw, reshape)
         batches.append(batch)
         for model, value in b_max.items():
             test_max[model] = max(test_max.get(model, 0.0), value)

@@ -13,6 +13,7 @@ import { useScoreTraining, useScoreBatch } from '../../../data/useResults'
 import { detectorOptions, scoreState, MULTICLASS } from '../../../lib/scoresDerive'
 
 const SUBTITLE = 'what each detector sees · kernel density of classifier scores over [0, 1] · pick a detector, then a batch'
+const SUBTITLE_BINARY = 'what the detector sees · kernel density of classifier scores over [0, 1] · pick a batch'
 
 // The training / test score distributions behind one dataset's detectors:
 // the validation scores each one-vs-rest detector was fitted on, and, per
@@ -22,7 +23,9 @@ const SUBTITLE = 'what each detector sees · kernel density of classifier scores
 // (`detectors`, from the dataset JSON) the test view also says, per batch,
 // whether each detector sent its gated methods to these synthetic scores.
 // Runs with reshaped variants (`scores.picks`) can swap the dashed synthetic
-// pick for the gamma-reshaped one.
+// pick for the gamma-reshaped one. A binary dataset has a single detector
+// (positive class vs. the other), so it gets no detector pills: only the
+// training / test switch over that detector's positives and negatives.
 export default function ScoreDistributionsCard({ experimentId, datasetId, scores, detectors = null }) {
   const [view, setView] = useState('training')
   const [model, setModel] = useState(null)
@@ -35,14 +38,19 @@ export default function ScoreDistributionsCard({ experimentId, datasetId, scores
 
   // Class labels are per dataset, so a model picked for another dataset falls
   // back to the first detector instead of pointing at a missing key.
-  const activeModel =
-    training && (model === MULTICLASS || training.labels.includes(model)) ? model : training?.labels[0] ?? null
+  const binary = training?.labels.length === 1
+  const activeModel = !training
+    ? null
+    : !binary && (model === MULTICLASS || training.labels.includes(model))
+      ? model
+      : training.labels[0]
+  const subtitle = binary ? SUBTITLE_BINARY : SUBTITLE
 
   const right = <ScoreSourceToggle value={view} onChange={setView} />
 
   if (tStatus !== 'ready' || !training) {
     return (
-      <Card wide icon={<CurvesIcon />} title="Score distributions" subtitle={SUBTITLE} right={right} style={{ padding: '22px 24px' }}>
+      <Card wide icon={<CurvesIcon />} title="Score distributions" subtitle={subtitle} right={right} style={{ padding: '22px 24px' }}>
         <div className="chart-sub">
           {tStatus === 'error' ? `Failed to load scores/${datasetId}/training.json — ${tError}` : 'Loading score distributions…'}
         </div>
@@ -55,11 +63,15 @@ export default function ScoreDistributionsCard({ experimentId, datasetId, scores
   const caption = isTest && bStatus === 'error' ? `Failed to load batch ${batchIndex} — ${bError}` : state.caption
 
   return (
-    <Card wide icon={<CurvesIcon />} title="Score distributions" subtitle={SUBTITLE} right={right} style={{ padding: '22px 24px' }}>
+    <Card wide icon={<CurvesIcon />} title="Score distributions" subtitle={subtitle} right={right} style={{ padding: '22px 24px' }}>
       <div className="dist-grid">
         <div className="dist-side">
-          <div className="lbl">Detector</div>
-          <DetectorPills options={detectorOptions(training)} selected={activeModel} onSelect={setModel} />
+          {!binary && (
+            <>
+              <div className="lbl">Detector</div>
+              <DetectorPills options={detectorOptions(training)} selected={activeModel} onSelect={setModel} />
+            </>
+          )}
 
           {isTest && (
             <BatchScrubber

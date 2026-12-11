@@ -38,6 +38,7 @@ repo's results_parquet.py (see CLAUDE.md, "Repo boundary").
 from __future__ import annotations
 
 import csv
+import functools
 import json
 import os
 
@@ -147,6 +148,27 @@ def read_results(run_dir: str, dataset: str) -> pd.DataFrame:
     return pd.read_csv(os.path.join(run_dir, dataset, f"{dataset}{RESULTS_SUFFIX}"))
 
 
+def _file_stats(root: str) -> list:
+    """[path relative to root, size, mtime_ns] of every file under root, sorted."""
+    out = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        dirnames.sort()
+        for fn in sorted(filenames):
+            path = os.path.join(dirpath, fn)
+            st = os.stat(path)
+            out.append([os.path.relpath(path, root).replace(os.sep, "/"), st.st_size, st.st_mtime_ns])
+    return out
+
+
+@functools.lru_cache(maxsize=None)
+def _parquet_tables(run_dir: str) -> tuple[str, ...]:
+    """The table folders of a Parquet run (every folder but _manifest/)."""
+    return tuple(sorted(
+        name for name in os.listdir(run_dir)
+        if name != MANIFEST_DIR and os.path.isdir(os.path.join(run_dir, name))
+    ))
+
+
 # --- datasets ---------------------------------------------------------------
 
 class CsvDataset:
@@ -165,6 +187,12 @@ class CsvDataset:
 
     def _file(self, *parts) -> str:
         return os.path.join(self.dir, *parts)
+
+    def input_stats(self) -> list:
+        """[relative path, size, mtime_ns] of every file in the dataset's folder
+        (results, traces, score dumps) — what generate_results.py's cache
+        fingerprints to tell whether the dataset changed since its last build."""
+        return _file_stats(self.dir)
 
     @staticmethod
     def _row(path: str) -> dict:
@@ -286,6 +314,21 @@ class ParquetDataset:
         return [(self.name, self.manifest)] + [
             (f"{self.name}{PART_SEP}{part}", self.parts[part]) for part in sorted(self.parts)
         ]
+
+    def input_stats(self) -> list:
+        """The manifests of the dataset and its parts, plus [table, stem, size,
+        mtime_ns] of every Parquet file they own — what generate_results.py's
+        cache fingerprints to tell whether the dataset changed since its last
+        build."""
+        out = []
+        for stem, manifest in self._stems():
+            out.append(["manifest", stem, manifest])
+            for table in _parquet_tables(self.run_dir):
+                path = os.path.join(self.run_dir, table, f"{stem}.parquet")
+                if os.path.isfile(path):
+                    st = os.stat(path)
+                    out.append([table, stem, st.st_size, st.st_mtime_ns])
+        return out
 
     def _paths(self, table: str) -> list[tuple[str, dict]]:
         out = []

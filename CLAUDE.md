@@ -31,7 +31,8 @@ method (One-vs-Rest, n binary detectors). This repo is the **dashboard only**.
   - Score distributions card (per dataset, inside the Results tab) ← runs that dump raw
     classifier scores also get `results/<experiment>/scores/<id>/training.json` plus one
     `batch_<k>.json` per shipped test batch (KDE curves precomputed by
-    `scripts/score_distributions.py`, capped at `SCORE_BATCH_LIMIT`); the manifest entry
+    `scripts/score_distributions.py`, capped at `SCORE_BATCH_LIMIT` except for the datasets listed in
+    `generate_results.py`'s `SCORE_ALL_BATCHES`, which ship every batch); the manifest entry
     carries a `scores` block and the card only renders when it is present.
     Runs with a `reshape_trace.csv` (gamma variants) also get each batch's gamma-picked
     reference, rebuilt from the detector's training scores (`reshaped.gamma` per OvR model,
@@ -66,7 +67,11 @@ method (One-vs-Rest, n binary detectors). This repo is the **dashboard only**.
     (only ever read); the experiment repo's `results/ovr_results2` is in turn a junction
     into this repo's copy, so don't delete `results/ovr_results2` here.
 - **Update model:** regenerate/drop in a new artifact → rebuild. Static output hosts
-  anywhere (e.g. GitHub Pages).
+  anywhere (e.g. GitHub Pages). `generate_results.py` builds incrementally: per-dataset
+  fingerprints in `results/cache/<experiment>/` (`scripts/results_cache.py`) mean only
+  new/changed datasets are recomputed, while `manifest.json` / `general.json` are always
+  rebuilt from every dataset; `--force` rebuilds all, `--dataset <id>` one.
+  `copy-results.mjs` likewise copies only changed files.
 
 ## Non-negotiable conventions
 

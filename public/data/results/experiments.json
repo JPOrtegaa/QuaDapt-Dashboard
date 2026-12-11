@@ -3,7 +3,7 @@
     "id": "recommender",
     "name": "Recommender",
     "desc": "All datasets but the 100-class plants, batch size 100 \u2014 classic, IBDD-gated, synthetic, gamma / gamma1-reshaped, recommender (_rec) and detector (_det) QuaDapt",
-    "nDatasets": 59,
+    "nDatasets": 60,
     "detectors": [
       "ibdd"
     ],
@@ -51,13 +51,23 @@
     "id": "ovr_corrected",
     "name": "OvR corrected",
     "desc": "Corrected One-vs-Rest run",
-    "nDatasets": 57
+    "nDatasets": 57,
+    "variants": [
+      "classic",
+      "syn",
+      "topline"
+    ]
   },
   {
     "id": "topsoe_binrange",
     "name": "Topsoe bin-range",
     "desc": "Corrected One-vs-Rest run, Topsoe distance over the bin-range search",
-    "nDatasets": 62
+    "nDatasets": 62,
+    "variants": [
+      "classic",
+      "syn",
+      "topline"
+    ]
   },
   {
     "id": "ovr_v2",

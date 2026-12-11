@@ -39,29 +39,41 @@ Raw runs are read through scripts/run_source.py, so a run folder can be ovr.py's
 CSV dump or its Parquet conversion (<run>_parquet/, with a _manifest/ folder):
 the artifacts are byte-identical either way.
 
-Usage:  python scripts/generate_results.py [experiment-id ...]
-        (no args = every experiment whose raw folder is present)
+Builds are incremental: a dataset whose raw files, settings and generator code
+are unchanged since its last build is reused from results/cache/<experiment>/
+instead of recomputed (see scripts/results_cache.py); manifest.json,
+general.json and experiments.json are always rebuilt, from every dataset.
+
+Usage:  python scripts/generate_results.py [experiment-id ...] [--force] [--dataset ID ...]
+        (no ids = every experiment whose raw folder is present;
+         --force = ignore the cache, recompute everything;
+         --dataset = recompute that dataset id anyway, repeatable)
 """
 
 from __future__ import annotations
 
+import argparse
 import json
 import math
 import os
 import re
 import shutil
-import sys
+import time
 
 import numpy as np
 import pandas as pd
 
 from drift_detectors import build_detectors
+from results_cache import DatasetCache, dataset_fingerprint
 from run_source import list_datasets
 from score_distributions import write_score_distributions
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 RESULTS_DIR = os.path.join(ROOT, "results")
 OUT_DIR = os.path.join(ROOT, "results", "generated")
+# Per-dataset build cache (results_cache.py); outside OUT_DIR so
+# copy-results.mjs never ships it.
+CACHE_DIR = os.path.join(ROOT, "results", "cache")
 
 # Every experiment run the dashboard can show, newest first — this is also the
 # order of the Results-tab switcher, whose default is the first entry.
@@ -86,10 +98,16 @@ EXPERIMENTS = [
         # QuaDapt with the recommender picking training / gamma1 / synthetic
         # scores per batch and detector; `_det` methods (QuaDapt_Detector, a
         # later run stored as each dataset's `+det` Parquet part) gate on IBDD
-        # and pick gamma1 / synthetic on drift.
+        # and pick gamma1 / synthetic on drift. Later single-dataset runs with
+        # the same config (horizontal_mix_11, `_det` in the main table rather
+        # than a part) land in the unsuffixed ovr_results_recommender_parquet.
         "id": "recommender",
         "name": "Recommender",
-        "dirs": ["ovr_results_recommender_aedes_parquet", "ovr_results_recommender_sabethes_parquet"],
+        "dirs": [
+            "ovr_results_recommender_aedes_parquet",
+            "ovr_results_recommender_sabethes_parquet",
+            "ovr_results_recommender_parquet",
+        ],
         "layout": "flat",
         "desc": (
             "All datasets but the 100-class plants, batch size 100 — classic, IBDD-gated, synthetic, "
@@ -226,6 +244,7 @@ DATASET_SOURCE = {
     # synthetic
     "global_covariate_shift2": "synthetic",
     "horizontal_mix": "synthetic",
+    "horizontal_mix_11": "synthetic",
     "label_shift_1_1": "synthetic",
     "label_shift_5_5": "synthetic",
 }
@@ -282,10 +301,17 @@ NAME_OVERRIDES = {
     "turk_student_eval_data": "Turkish Student Eval",
     "video_game_sales_data": "Video Game Sales",
     "yeast_data": "Yeast",
-    "global_covariate_shift2": "Global Covariate Shift 2",
-    "horizontal_mix": "Horizontal Mix",
-    "label_shift_1_1": "Label Shift (1,1)",
-    "label_shift_5_5": "Label Shift (5,5)",
+    # Synthetic datasets: "<approach> (c=<concentration>)", where c is the
+    # generator's Dirichlet prevalence concentration (PREVALENCE_CONCENTRATION
+    # in the experiment repo's synthetic_generator; the notebook's default is
+    # 50). The file names encode it inconsistently (label_shift_5,5 = c 5,
+    # horizontal_mix_11 = c 1, no suffix = c 50, global_covariate_shift2 =
+    # version 2 at c 50), so the ids stay as derived and only names follow it.
+    "global_covariate_shift2": "Global Covariate Shift (c=50)",
+    "horizontal_mix": "Horizontal Mix (c=50)",
+    "horizontal_mix_11": "Horizontal Mix (c=1)",
+    "label_shift_1_1": "Label Shift (c=1)",
+    "label_shift_5_5": "Label Shift (c=5)",
     "uci_42123_article_influence": "Article Influence",
     "dataset_1457_amazon": "Amazon Commerce Reviews",
     "dataset_1491_one_hundred_plants_margin": "One-hundred Plants (margin)",
@@ -295,6 +321,13 @@ NAME_OVERRIDES = {
 
 for _seed in range(5):
     NAME_OVERRIDES[f"dataset_444{78 + _seed}_amazon"] = f"Amazon Commerce (seed {_seed})"
+
+# Datasets whose score card ships every test batch instead of the first
+# SCORE_BATCH_LIMIT (scripts/score_distributions.py). Part of each dataset's
+# cache fingerprint, so editing it rebuilds only the datasets added / removed.
+SCORE_ALL_BATCHES = {
+    "horizontal_mix_11",  # 49 test bags
+}
 
 REAL_COL_RE = re.compile(r"^c(.+)_real$")
 
@@ -504,12 +537,19 @@ def clean(x, ndigits=4):
     return round(xf, ndigits)
 
 
-def compute_dataset(run_dataset, topline: bool = False, detectors: list | None = None) -> dict | None:
-    """One dataset's artifacts from a run_source dataset (CSV or Parquet)."""
+def dataset_identity(run_dataset) -> dict:
+    """The dataset's id, catalog source and display name, as this script's
+    lookup tables resolve them (part of the build cache's fingerprint)."""
     group = run_dataset.group
     id_ = slugify(run_dataset.name)
     source = GROUP_SOURCE.get(group, group) if group else DATASET_SOURCE.get(id_, "other")
-    name = humanize(id_)
+    return {"id": id_, "source": source, "name": humanize(id_)}
+
+
+def compute_dataset(run_dataset, topline: bool = False, detectors: list | None = None) -> dict | None:
+    """One dataset's artifacts from a run_source dataset (CSV or Parquet)."""
+    identity = dataset_identity(run_dataset)
+    id_, source, name = identity["id"], identity["source"], identity["name"]
 
     df = run_dataset.read_results()
     classes = [m.group(1) for c in df.columns if (m := REAL_COL_RE.match(c))]
@@ -949,8 +989,82 @@ def build_general(records, datasets_meta):
     }
 
 
-def build_experiment(exp: dict, datasets_meta: dict) -> dict | None:
-    """Generate one run's artifacts under results/generated/<id>/.
+def build_dataset(run_dataset, out_dir: str, settings: dict) -> dict:
+    """Compute one dataset and write <id>.json (+ scores/<id>/) under out_dir.
+    Returns its cache record: the manifest entry, general.json record and
+    method variants the run-wide files are built from (skipped: no output)."""
+    result = compute_dataset(run_dataset, topline=settings["topline"], detectors=settings["detectors"])
+    if result is None:
+        return {"skipped": True}
+    dataset, manifest_entry, general_record = result
+    try:
+        scores = write_score_distributions(
+            run_dataset, out_dir, dataset["id"], dataset["classes"], all_batches=settings["scoreAllBatches"],
+        )
+    except ValueError as exc:
+        # e.g. the binary synthetic datasets: one detector, but a 3-column
+        # multiclass training dump — no score card rather than no run
+        print(f"    ! no score distributions: {exc}")
+        shutil.rmtree(os.path.join(out_dir, "scores", dataset["id"]), ignore_errors=True)
+        scores = None
+    if scores:
+        manifest_entry["scores"] = scores
+        print(f"    scores: {scores['nClasses']} detectors, {scores['nBatches']}/{scores['nBatchesTotal']} batches")
+    out_path = os.path.join(out_dir, f"{dataset['id']}.json")
+    with open(out_path, "w", encoding="utf-8") as f:
+        json.dump(dataset, f, separators=(",", ":"))
+    return {
+        "skipped": False,
+        "manifest": manifest_entry,
+        "general": general_record,
+        "variants": sorted({m["variant"] for m in dataset["methods"]}),
+    }
+
+
+def outputs_present(out_dir: str, manifest_entry: dict) -> bool:
+    """Whether a cached dataset's <id>.json (and score folder) are on disk."""
+    id_ = manifest_entry["id"]
+    if not os.path.isfile(os.path.join(out_dir, f"{id_}.json")):
+        return False
+    return "scores" not in manifest_entry or os.path.isdir(os.path.join(out_dir, "scores", id_))
+
+
+def remove_dataset_outputs(out_dir: str, dataset_id: str) -> None:
+    """Clear a dataset's outputs before rebuilding it, so nothing from an older
+    build (e.g. score batches it no longer ships) outlives it."""
+    path = os.path.join(out_dir, f"{dataset_id}.json")
+    if os.path.isfile(path):
+        os.remove(path)
+    shutil.rmtree(os.path.join(out_dir, "scores", dataset_id), ignore_errors=True)
+
+
+RUN_WIDE_FILES = {"manifest.json", "general.json"}
+
+
+def prune_outputs(out_dir: str, kept: set[str]) -> None:
+    """Delete whatever in out_dir is not a kept dataset's output or a run-wide
+    file (datasets gone from the run, leftovers), so an incremental build
+    leaves the same tree a full one does."""
+    for name in os.listdir(out_dir):
+        path = os.path.join(out_dir, name)
+        if name == "scores" and os.path.isdir(path):
+            for sub in os.listdir(path):
+                if sub not in kept:
+                    shutil.rmtree(os.path.join(path, sub), ignore_errors=True)
+            if not os.listdir(path):
+                os.rmdir(path)
+        elif name in RUN_WIDE_FILES or (name.endswith(".json") and name[: -len(".json")] in kept):
+            continue
+        elif os.path.isdir(path):
+            shutil.rmtree(path)
+        else:
+            os.remove(path)
+
+
+def build_experiment(exp: dict, datasets_meta: dict, force: bool = False, recompute: frozenset = frozenset()) -> dict | None:
+    """Generate one run's artifacts under results/generated/<id>/, reusing
+    every dataset the build cache says is unchanged (see results_cache.py).
+    `force` rebuilds everything; `recompute` lists dataset ids to rebuild anyway.
     Returns its experiments.json index entry, or None if its raw folder is
     absent (a run someone else generated — leave whatever is on disk alone)."""
     dirs = experiment_dirs(exp)
@@ -964,39 +1078,46 @@ def build_experiment(exp: dict, datasets_meta: dict) -> dict | None:
     sources = collect_datasets([os.path.join(RESULTS_DIR, d) for d in present], exp["layout"])
 
     out_dir = os.path.join(OUT_DIR, exp["id"])
-    shutil.rmtree(out_dir, ignore_errors=True)
+    cache = DatasetCache(os.path.join(CACHE_DIR, exp["id"]))
+    if force:
+        shutil.rmtree(out_dir, ignore_errors=True)
+        shutil.rmtree(cache.dir, ignore_errors=True)
     os.makedirs(out_dir, exist_ok=True)
+    settings = {"topline": bool(exp.get("topline", False)), "detectors": exp.get("detectors")}
 
     print(f"\n=== {exp['id']} ({exp['name']}) — {', '.join(f'results/{d}/' for d in present)} ===")
+    started = time.perf_counter()
     manifest = []
     general_records = []
     variants = set()
+    kept = set()  # ids with outputs on disk, cached or rebuilt
+    n_cached = 0
     for run_dataset in sources:
         prefix = f"{os.path.basename(run_dataset.run_dir)}/" if len(present) > 1 else ""
-        print(f"  {prefix}{run_dataset.label} ...", flush=True)
-        result = compute_dataset(
-            run_dataset, topline=exp.get("topline", False), detectors=exp.get("detectors"),
-        )
-        if result is None:
+        identity = dataset_identity(run_dataset)
+        id_ = identity["id"]
+        dataset_settings = {**settings, "scoreAllBatches": id_ in SCORE_ALL_BATCHES}
+        fingerprint = dataset_fingerprint(run_dataset, identity, dataset_settings)
+        record = None if id_ in recompute else cache.load(id_, fingerprint)
+        if record is not None and not record["skipped"] and not outputs_present(out_dir, record["manifest"]):
+            record = None  # outputs deleted since: rebuild them
+        if record is not None:
+            n_cached += 1
+            print(f"  {prefix}{run_dataset.label} (cached)")
+        else:
+            print(f"  {prefix}{run_dataset.label} ...", flush=True)
+            remove_dataset_outputs(out_dir, id_)
+            record = build_dataset(run_dataset, out_dir, dataset_settings)
+            cache.save(id_, fingerprint, record)
+        if record["skipped"]:
             continue
-        dataset, manifest_entry, general_record = result
-        variants.update(m["variant"] for m in dataset["methods"])
-        try:
-            scores = write_score_distributions(run_dataset, out_dir, dataset["id"])
-        except ValueError as exc:
-            # e.g. the binary synthetic datasets: one detector, but a 3-column
-            # multiclass training dump — no score card rather than no run
-            print(f"    ! no score distributions: {exc}")
-            shutil.rmtree(os.path.join(out_dir, "scores", dataset["id"]), ignore_errors=True)
-            scores = None
-        if scores:
-            manifest_entry["scores"] = scores
-            print(f"    scores: {scores['nClasses']} detectors, {scores['nBatches']}/{scores['nBatchesTotal']} batches")
-        out_path = os.path.join(out_dir, f"{dataset['id']}.json")
-        with open(out_path, "w", encoding="utf-8") as f:
-            json.dump(dataset, f, separators=(",", ":"))
-        manifest.append(manifest_entry)
-        general_records.append(general_record)
+        kept.add(id_)
+        manifest.append(record["manifest"])
+        general_records.append(record["general"])
+        variants.update(record["variants"])
+
+    prune_outputs(out_dir, kept)
+    cache.prune({dataset_identity(s)["id"] for s in sources})
 
     manifest.sort(key=lambda d: (d["source"], d["name"]))
     with open(os.path.join(out_dir, "manifest.json"), "w", encoding="utf-8") as f:
@@ -1007,7 +1128,11 @@ def build_experiment(exp: dict, datasets_meta: dict) -> dict | None:
         json.dump(general, f, separators=(",", ":"))
 
     joined = sum(1 for r in general_records if crosswalk(r["id"]) in datasets_meta)
-    print(f"  wrote {len(manifest)} datasets to {out_dir}")
+    elapsed = time.perf_counter() - started
+    print(
+        f"  wrote {len(manifest)} datasets to {out_dir} "
+        f"({len(sources) - n_cached} computed, {n_cached} cached, {elapsed:.0f}s)"
+    )
     print(f"  general.json: {len(manifest)} datasets, {joined} joined to datasets.json metadata")
     if "methodPool" in general:
         dropped = sorted(set(general["methodDatasetAE"]["datasets"]) - set(general["methodPool"]))
@@ -1029,17 +1154,35 @@ def index_entry(exp: dict, n_datasets: int, variants: set) -> dict:
 
 
 def main():
-    wanted = sys.argv[1:]
     known = {e["id"] for e in EXPERIMENTS}
-    for w in wanted:
+    parser = argparse.ArgumentParser(description="Generate the Results-tab artifacts.")
+    parser.add_argument(
+        "experiments", nargs="*", metavar="experiment-id",
+        help="runs to build (default: every run whose raw folder is present)",
+    )
+    parser.add_argument(
+        "--force", action="store_true",
+        help="ignore the build cache and recompute every dataset",
+    )
+    parser.add_argument(
+        "--dataset", action="append", default=[], metavar="ID",
+        help="recompute this dataset id even if the cache says it is unchanged (repeatable)",
+    )
+    args = parser.parse_args()
+    for w in args.experiments:
         if w not in known:
-            sys.exit(f"unknown experiment {w!r}; known: {', '.join(sorted(known))}")
-    selected = [e for e in EXPERIMENTS if not wanted or e["id"] in wanted]
+            parser.error(f"unknown experiment {w!r}; known: {', '.join(sorted(known))}")
+    selected = [e for e in EXPERIMENTS if not args.experiments or e["id"] in args.experiments]
 
     os.makedirs(OUT_DIR, exist_ok=True)
     datasets_meta = load_datasets_meta()
 
-    built = {e["id"]: e for e in (build_experiment(exp, datasets_meta) for exp in selected) if e}
+    recompute = frozenset(args.dataset)
+    built = {
+        e["id"]: e
+        for e in (build_experiment(exp, datasets_meta, args.force, recompute) for exp in selected)
+        if e
+    }
 
     # Keep the runs that were not rebuilt this pass but are already on disk, so
     # a partial run (`generate_results.py ovr_v2`) doesn't drop them from the

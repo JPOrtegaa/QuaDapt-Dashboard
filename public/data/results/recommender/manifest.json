@@ -1567,7 +1567,7 @@
   },
   {
     "id": "global_covariate_shift2",
-    "name": "Global Covariate Shift 2",
+    "name": "Global Covariate Shift (c=50)",
     "source": "synthetic",
     "nClasses": 2,
     "nMethods": 72,
@@ -1582,11 +1582,49 @@
       "syn": "DySyn",
       "deltaMeanAE": 0.0031
     },
-    "nTopline": 10
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 1,
+      "nBatches": 25,
+      "nBatchesTotal": 39,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
+    "id": "horizontal_mix_11",
+    "name": "Horizontal Mix (c=1)",
+    "source": "synthetic",
+    "nClasses": 2,
+    "nMethods": 62,
+    "nBatches": 49,
+    "bestMethod": "PACC_gamma1",
+    "bestMeanAE": 0.0171,
+    "synWinRate": 0.202,
+    "familiesImproved": 2,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "MS2",
+      "syn": "MS2_syn",
+      "deltaMeanAE": -0.0022
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 1,
+      "nBatches": 49,
+      "nBatchesTotal": 49,
+      "picks": [
+        "syn",
+        "gamma1"
+      ]
+    }
   },
   {
     "id": "horizontal_mix",
-    "name": "Horizontal Mix",
+    "name": "Horizontal Mix (c=50)",
     "source": "synthetic",
     "nClasses": 2,
     "nMethods": 72,
@@ -1601,11 +1639,21 @@
       "syn": "MS2_syn",
       "deltaMeanAE": -0.001
     },
-    "nTopline": 10
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 1,
+      "nBatches": 25,
+      "nBatchesTotal": 39,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
   },
   {
     "id": "label_shift_1_1",
-    "name": "Label Shift (1,1)",
+    "name": "Label Shift (c=1)",
     "source": "synthetic",
     "nClasses": 2,
     "nMethods": 72,
@@ -1620,11 +1668,21 @@
       "syn": "MS_syn",
       "deltaMeanAE": 0.0028
     },
-    "nTopline": 10
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 1,
+      "nBatches": 25,
+      "nBatchesTotal": 39,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
   },
   {
     "id": "label_shift_5_5",
-    "name": "Label Shift (5,5)",
+    "name": "Label Shift (c=5)",
     "source": "synthetic",
     "nClasses": 2,
     "nMethods": 72,
@@ -1639,7 +1697,17 @@
       "syn": "MS2_syn",
       "deltaMeanAE": -0.0008
     },
-    "nTopline": 10
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 1,
+      "nBatches": 25,
+      "nBatchesTotal": 39,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
   },
   {
     "id": "wine",
