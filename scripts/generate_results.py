@@ -81,7 +81,8 @@ CACHE_DIR = os.path.join(ROOT, "results", "cache")
 #          Parquet one (<run>_parquet/ with a _manifest/ folder)
 #   dirs   instead of dir: several folders holding one experiment between them
 #          (e.g. a run split across machines); a dataset in two of them is an
-#          error. Folders not present are warned about and skipped.
+#          error. Folders not present are warned about, and their datasets
+#          kept as the last build left them (carried_records; --force drops them).
 #   layout "grouped" -> <dir>/<source>/<dataset>/<dataset>_results.csv
 #          "flat"    -> <dir>/<dataset>/<dataset>_results.csv, with the source
 #                       resolved per dataset id through DATASET_SOURCE
@@ -99,8 +100,10 @@ EXPERIMENTS = [
         # scores per batch and detector; `_det` methods (QuaDapt_Detector, a
         # later run stored as each dataset's `+det` Parquet part) gate on IBDD
         # and pick gamma1 / synthetic on drift. Later single-dataset runs with
-        # the same config (horizontal_mix_11, `_det` in the main table rather
-        # than a part) land in the unsuffixed ovr_results_recommender_parquet.
+        # the same config (horizontal_mix_11, subclass_shift; `_det` in the
+        # main table rather than a part) land in the unsuffixed
+        # ovr_results_recommender_parquet. Folders not on this machine keep
+        # their datasets from the last build (carried_records).
         "id": "recommender",
         "name": "Recommender",
         "dirs": [
@@ -247,6 +250,7 @@ DATASET_SOURCE = {
     "horizontal_mix_11": "synthetic",
     "label_shift_1_1": "synthetic",
     "label_shift_5_5": "synthetic",
+    "subclass_shift": "synthetic",
 }
 
 # Nicer display names for the ids this script derives (folder / file-prefix
@@ -312,6 +316,7 @@ NAME_OVERRIDES = {
     "horizontal_mix_11": "Horizontal Mix (c=1)",
     "label_shift_1_1": "Label Shift (c=1)",
     "label_shift_5_5": "Label Shift (c=5)",
+    "subclass_shift": "Subclass Shift",
     "uci_42123_article_influence": "Article Influence",
     "dataset_1457_amazon": "Amazon Commerce Reviews",
     "dataset_1491_one_hundred_plants_margin": "One-hundred Plants (margin)",
@@ -327,6 +332,7 @@ for _seed in range(5):
 # cache fingerprint, so editing it rebuilds only the datasets added / removed.
 SCORE_ALL_BATCHES = {
     "horizontal_mix_11",  # 49 test bags
+    "subclass_shift",  # 49 test bags
 }
 
 REAL_COL_RE = re.compile(r"^c(.+)_real$")
@@ -1061,6 +1067,63 @@ def prune_outputs(out_dir: str, kept: set[str]) -> None:
             os.remove(path)
 
 
+def carried_records(out_dir: str, exclude: set[str]) -> tuple[list[tuple[str, dict]], list[str]]:
+    """Cache-style records for the datasets a previous build left in out_dir,
+    except the `exclude` ids, read back from its manifest.json, general.json
+    and <id>.json files — for a run one of whose raw folders is gone (e.g. the
+    split-across-machines folders), so adding a dataset from the folders that
+    are here doesn't drop the rest. Returns the (id, record) pairs plus the
+    previous general.json order of every dataset (the order build_general lays
+    datasets out in), so rebuilt ones can keep their slot."""
+    manifest_path = os.path.join(out_dir, "manifest.json")
+    general_path = os.path.join(out_dir, "general.json")
+    if not (os.path.isfile(manifest_path) and os.path.isfile(general_path)):
+        return [], []
+    with open(manifest_path, encoding="utf-8") as f:
+        manifest = {e["id"]: e for e in json.load(f)}
+    with open(general_path, encoding="utf-8") as f:
+        general = json.load(f)
+
+    carried = []
+    for g in general["datasets"]:
+        id_ = g["id"]
+        entry = manifest.get(id_)
+        if id_ in exclude or entry is None or not outputs_present(out_dir, entry):
+            continue
+        with open(os.path.join(out_dir, f"{id_}.json"), encoding="utf-8") as f:
+            methods = json.load(f)["methods"]  # best -> worst, as compute_dataset wrote them
+        meta = g["meta"]
+        record = {
+            "id": id_,
+            "name": g["name"],
+            "source": g["source"],
+            "nClasses": meta["nClasses"],
+            "meanDeltaAE": g["meanDeltaAE"],
+            "meanWinRate": g["meanWinRate"],
+            "familiesImproved": g["familiesImproved"],
+            "nFamilies": g["nFamilies"],
+            "perFamilyDelta": g["perFamilyDelta"],
+            "methodRanks": {m["name"]: i + 1 for i, m in enumerate(methods)},
+            "methodRanksNoTopline": {
+                m["name"]: i + 1
+                for i, m in enumerate(m for m in methods if not m.get("isTopline"))
+            },
+            "methodMeanAE": {m["name"]: m["meanAE"] for m in methods},
+            "toplineMethods": [m["name"] for m in methods if m.get("isTopline")],
+            # gini isn't in general.json, and build_general doesn't read it
+            "prior": {"entropyNorm": meta["priorEntropyNorm"], "imbalance": meta["priorImbalance"]},
+            "meanTV": meta["meanTV"],
+        }
+        carried.append((id_, {
+            "skipped": False,
+            "manifest": entry,
+            "general": record,
+            # runs generated before `variant` existed carry none (see index_entry)
+            "variants": sorted({m["variant"] for m in methods if "variant" in m}),
+        }))
+    return carried, [g["id"] for g in general["datasets"]]
+
+
 def build_experiment(exp: dict, datasets_meta: dict, force: bool = False, recompute: frozenset = frozenset()) -> dict | None:
     """Generate one run's artifacts under results/generated/<id>/, reusing
     every dataset the build cache says is unchanged (see results_cache.py).
@@ -1074,10 +1137,16 @@ def build_experiment(exp: dict, datasets_meta: dict, force: bool = False, recomp
         return None
     for d in dirs:
         if d not in present:
-            print(f"! {exp['id']}: results/{d}/ not present — built from the other folders only")
+            print(f"! {exp['id']}: results/{d}/ not present — its datasets are kept from the last build")
     sources = collect_datasets([os.path.join(RESULTS_DIR, d) for d in present], exp["layout"])
 
     out_dir = os.path.join(OUT_DIR, exp["id"])
+    # A folder that is gone (e.g. a run split across machines, only some of
+    # them here) keeps its datasets as the last build left them; with every
+    # folder here, the raw files alone decide what the run holds.
+    carried, previous_order = [], []
+    if len(present) < len(dirs) and not force:
+        carried, previous_order = carried_records(out_dir, {dataset_identity(s)["id"] for s in sources})
     cache = DatasetCache(os.path.join(CACHE_DIR, exp["id"]))
     if force:
         shutil.rmtree(out_dir, ignore_errors=True)
@@ -1090,7 +1159,8 @@ def build_experiment(exp: dict, datasets_meta: dict, force: bool = False, recomp
     manifest = []
     general_records = []
     variants = set()
-    kept = set()  # ids with outputs on disk, cached or rebuilt
+    kept = set()  # ids with outputs on disk, cached, rebuilt or carried over
+    records = []  # (id, record) of the datasets built from the raw folders here
     n_cached = 0
     for run_dataset in sources:
         prefix = f"{os.path.basename(run_dataset.run_dir)}/" if len(present) > 1 else ""
@@ -1109,8 +1179,18 @@ def build_experiment(exp: dict, datasets_meta: dict, force: bool = False, recomp
             remove_dataset_outputs(out_dir, id_)
             record = build_dataset(run_dataset, out_dir, dataset_settings)
             cache.save(id_, fingerprint, record)
-        if record["skipped"]:
-            continue
+        if not record["skipped"]:
+            records.append((id_, record))
+
+    if carried:
+        # The previous general.json order first (rebuilt datasets keep their
+        # slot), then the datasets new to the run, in processing order.
+        print(f"  kept from the last build: {len(carried)} datasets")
+        built = dict(records)
+        merged = {**dict(carried), **built}
+        records = [(i, merged[i]) for i in previous_order if i in merged]
+        records += [(i, r) for i, r in built.items() if i not in previous_order]
+    for id_, record in records:
         kept.add(id_)
         manifest.append(record["manifest"])
         general_records.append(record["general"])

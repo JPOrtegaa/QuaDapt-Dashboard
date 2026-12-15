@@ -1710,6 +1710,35 @@
     }
   },
   {
+    "id": "subclass_shift",
+    "name": "Subclass Shift",
+    "source": "synthetic",
+    "nClasses": 2,
+    "nMethods": 72,
+    "nBatches": 49,
+    "bestMethod": "T50",
+    "bestMeanAE": 0.0263,
+    "synWinRate": 0.1755,
+    "familiesImproved": 0,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "PACC",
+      "syn": "PACC_syn",
+      "deltaMeanAE": 0.0155
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 1,
+      "nBatches": 49,
+      "nBatchesTotal": 49,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
     "id": "wine",
     "name": "Wine",
     "source": "uci",

@@ -5,9 +5,11 @@ experiment handling in scripts/generate_results.py.
 Run:  python -m unittest tests.test_run_source -v
 """
 
+import contextlib
 import io
 import json
 import os
+import shutil
 import sys
 import tempfile
 import unittest
@@ -156,6 +158,74 @@ class TestDatasetInTwoFolders(unittest.TestCase):
     def test_dir_and_dirs_entries(self):
         self.assertEqual(generate_results.experiment_dirs({"dir": "x"}), ["x"])
         self.assertEqual(generate_results.experiment_dirs({"dirs": ["x", "y"]}), ["x", "y"])
+
+
+def by_dataset_id(general_text: str) -> dict:
+    """general.json with its datasets (and the AE matrix columns) in id order:
+    a carried-over build keeps the previous order and appends new datasets,
+    a full one sorts by raw file name; the UI sorts them either way."""
+    g = json.loads(general_text)
+    order = sorted(range(len(g["datasets"])), key=lambda i: g["datasets"][i]["id"])
+    g["datasets"] = [g["datasets"][i] for i in order]
+    ae = g["methodDatasetAE"]
+    ae["datasets"] = [ae["datasets"][i] for i in order]
+    ae["byMethod"] = {m: [v[i] for i in order] for m, v in ae["byMethod"].items()}
+    return g
+
+
+class TestMissingFolderIsCarriedOver(unittest.TestCase):
+    """A split run whose folder is gone keeps that folder's datasets from the
+    last build, so a dataset added to the folders still here gives the same
+    artifacts a build with every folder would (up to general.json's order)."""
+
+    EXP = {"id": "toy", "name": "Toy", "desc": "", "dirs": ["aedes_parquet", "local_parquet"], "layout": "flat"}
+
+    def build(self, tmp, out, force=False):
+        saved = (generate_results.RESULTS_DIR, generate_results.OUT_DIR, generate_results.CACHE_DIR)
+        generate_results.RESULTS_DIR = os.path.join(tmp, "results")
+        generate_results.OUT_DIR = os.path.join(tmp, out)
+        generate_results.CACHE_DIR = os.path.join(tmp, out + "_cache")
+        try:
+            with contextlib.redirect_stdout(io.StringIO()):
+                generate_results.build_experiment(self.EXP, {}, force=force)
+        finally:
+            generate_results.RESULTS_DIR, generate_results.OUT_DIR, generate_results.CACHE_DIR = saved
+        out_dir = os.path.join(tmp, out, "toy")
+        files = {}
+        for name in os.listdir(out_dir):
+            with open(os.path.join(out_dir, name), encoding="utf-8") as f:
+                files[name] = f.read()
+        return files
+
+    def test_new_dataset_joins_without_the_missing_folder(self):
+        wide = pd.read_csv(io.StringIO(wide_csv()))
+        with tempfile.TemporaryDirectory() as tmp:
+            aedes = os.path.join(tmp, "results", "aedes_parquet")
+            local = os.path.join(tmp, "results", "local_parquet")
+            write_parquet_dataset(aedes, "Wine", wide)
+            write_parquet_dataset(aedes, "Zoo", wide.assign(c1_p_normalized=wide["c1_p_normalized"] / 2))
+            write_parquet_dataset(local, "Avila", wide)
+            self.build(tmp, "carried")  # the last build, with every folder
+
+            write_parquet_dataset(local, "Subclass", wide.assign(c10_real=wide["c10_real"] / 3))
+            full = self.build(tmp, "full")
+            shutil.rmtree(aedes)
+            carried = self.build(tmp, "carried")
+
+            self.assertEqual(sorted(carried), ["avila.json", "general.json", "manifest.json", "subclass.json", "wine.json", "zoo.json"])
+            self.assertEqual(by_dataset_id(carried.pop("general.json")), by_dataset_id(full.pop("general.json")))
+            self.assertEqual(carried, full)  # manifest + every <id>.json, byte for byte
+
+    def test_force_drops_the_missing_folder(self):
+        wide = pd.read_csv(io.StringIO(wide_csv()))
+        with tempfile.TemporaryDirectory() as tmp:
+            aedes = os.path.join(tmp, "results", "aedes_parquet")
+            write_parquet_dataset(aedes, "Wine", wide)
+            write_parquet_dataset(os.path.join(tmp, "results", "local_parquet"), "Avila", wide)
+            self.build(tmp, "out")
+            shutil.rmtree(aedes)
+            self.build(tmp, "out", force=True)
+            self.assertEqual(sorted(os.listdir(os.path.join(tmp, "out", "toy"))), ["avila.json", "general.json", "manifest.json"])
 
 
 if __name__ == "__main__":

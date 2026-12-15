@@ -62,7 +62,11 @@ method (One-vs-Rest, n binary detectors). This repo is the **dashboard only**.
     `scripts/run_source.py` (pandas + pyarrow, no import from the experiment repo), and the
     same run must generate byte-identical JSON in either format. An `EXPERIMENTS` entry may
     list `"dirs": [...]` (one experiment split across machines); a dataset in two of its
-    folders is an error.
+    folders is an error. When some of those folders aren't on this machine, their datasets
+    are carried over from the last build in `results/generated/<experiment>/` (records
+    rebuilt from `manifest.json` / `general.json` / `<id>.json`), so a new dataset can join
+    the run without the rest; `--force` drops them. On a fresh checkout, seed
+    `results/generated/` from `public/data/results/` first (`cp -rp`, mtimes kept).
   - Raw run folders under `results/` may be junctions into the experiment repo's `results/`
     (only ever read); the experiment repo's `results/ovr_results2` is in turn a junction
     into this repo's copy, so don't delete `results/ovr_results2` here.
