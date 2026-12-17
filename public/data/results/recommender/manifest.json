@@ -1710,6 +1710,35 @@
     }
   },
   {
+    "id": "reverse_horizontal_mix_11_matched",
+    "name": "Reverse Horizontal Mix (c=1, matched)",
+    "source": "synthetic",
+    "nClasses": 2,
+    "nMethods": 72,
+    "nBatches": 49,
+    "bestMethod": "SMM_gamma",
+    "bestMeanAE": 0.0124,
+    "synWinRate": 0.4184,
+    "familiesImproved": 4,
+    "nFamilies": 10,
+    "biggestGain": {
+      "base": "SMM",
+      "syn": "SMM_syn",
+      "deltaMeanAE": -0.0047
+    },
+    "nTopline": 10,
+    "scores": {
+      "nClasses": 1,
+      "nBatches": 49,
+      "nBatchesTotal": 49,
+      "picks": [
+        "syn",
+        "gamma",
+        "gamma1"
+      ]
+    }
+  },
+  {
     "id": "subclass_shift",
     "name": "Subclass Shift",
     "source": "synthetic",

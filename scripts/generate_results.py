@@ -100,8 +100,9 @@ EXPERIMENTS = [
         # scores per batch and detector; `_det` methods (QuaDapt_Detector, a
         # later run stored as each dataset's `+det` Parquet part) gate on IBDD
         # and pick gamma1 / synthetic on drift. Later single-dataset runs with
-        # the same config (horizontal_mix_11, subclass_shift; `_det` in the
-        # main table rather than a part) land in the unsuffixed
+        # the same config (horizontal_mix_11, subclass_shift,
+        # reverse_horizontal_mix_11_matched; `_det` in the main table rather
+        # than a part) land in the unsuffixed
         # ovr_results_recommender_parquet. Folders not on this machine keep
         # their datasets from the last build (carried_records).
         "id": "recommender",
@@ -251,6 +252,7 @@ DATASET_SOURCE = {
     "label_shift_1_1": "synthetic",
     "label_shift_5_5": "synthetic",
     "subclass_shift": "synthetic",
+    "reverse_horizontal_mix_11_matched": "synthetic",
 }
 
 # Nicer display names for the ids this script derives (folder / file-prefix
@@ -317,6 +319,7 @@ NAME_OVERRIDES = {
     "label_shift_1_1": "Label Shift (c=1)",
     "label_shift_5_5": "Label Shift (c=5)",
     "subclass_shift": "Subclass Shift",
+    "reverse_horizontal_mix_11_matched": "Reverse Horizontal Mix (c=1, matched)",
     "uci_42123_article_influence": "Article Influence",
     "dataset_1457_amazon": "Amazon Commerce Reviews",
     "dataset_1491_one_hundred_plants_margin": "One-hundred Plants (margin)",
@@ -333,6 +336,7 @@ for _seed in range(5):
 SCORE_ALL_BATCHES = {
     "horizontal_mix_11",  # 49 test bags
     "subclass_shift",  # 49 test bags
+    "reverse_horizontal_mix_11_matched",  # 49 test bags
 }
 
 REAL_COL_RE = re.compile(r"^c(.+)_real$")
