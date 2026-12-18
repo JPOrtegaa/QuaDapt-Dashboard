@@ -26,7 +26,7 @@ const SUBTITLE_BINARY = 'what the detector sees · kernel density of classifier 
 // pick for the gamma-reshaped one. A binary dataset has a single detector
 // (positive class vs. the other), so it gets no detector pills: only the
 // training / test switch over that detector's positives and negatives.
-export default function ScoreDistributionsCard({ experimentId, datasetId, scores, detectors = null }) {
+export default function ScoreDistributionsCard({ experimentId, datasetId, scores, detectors = null, variants = null }) {
   const [view, setView] = useState('training')
   const [model, setModel] = useState(null)
   const [batchIndex, setBatchIndex] = useState(0)
@@ -90,6 +90,7 @@ export default function ScoreDistributionsCard({ experimentId, datasetId, scores
           {isTest && detectors && activeModel !== MULTICLASS && (
             <DetectorVerdict
               detectors={detectors}
+              variants={variants}
               model={activeModel}
               batchIndex={Number(training.batchIds[batchIndex])}
             />

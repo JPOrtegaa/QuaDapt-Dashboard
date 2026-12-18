@@ -8,18 +8,25 @@ import DistanceHistogramChart from './DistanceHistogramChart'
 import DriftRateByClassChart from './DriftRateByClassChart'
 import DriftVsShiftChart from './DriftVsShiftChart'
 import {
-  DETECTOR_LABELS, DETECTOR_COLORS, REFERENCE_COLOR, fmtRaw, shiftSeries,
+  DETECTOR_LABELS, DETECTOR_COLORS, FAMILY_ON_DRIFT, REFERENCE_COLOR, fmtRaw, gatedFamilies, shiftSeries,
 } from '../../../lib/detectorsDerive'
 
-const NOTES = {
-  cdt: 'CDT: one detector per one-vs-rest class — the DyS (Topsoe) distance between the class\'s training scores and the test batch. Grey = the distances it was calibrated on; outside the thresholds the class\'s _cdt methods switch to the synthetic (_syn) scores.',
-  ibdd: 'IBDD: one detector for the whole dataset — the MSD between images of the training and test-batch features. Grey = the permutation distances it was calibrated on; on drift every class\'s _ibdd methods switch to the synthetic (_syn) scores.',
+const DETECTOR_NOTES = {
+  cdt: 'CDT: one detector per one-vs-rest class — the DyS (Topsoe) distance between the class\'s training scores and the test batch. Grey = the distances it was calibrated on; outside the thresholds',
+  ibdd: 'IBDD: one detector for the whole dataset — the MSD between images of the training and test-batch features. Grey = the permutation distances it was calibrated on; on drift',
+}
+const NOTE_SCOPE = { cdt: 'the class\'s', ibdd: 'every class\'s' }
+
+// What a detector measures, then what each family it gates does on drift.
+function detectorNote(name, families) {
+  const uses = families.map((f) => `${f === name ? `_${f} methods` : `_${f} (QuaDapt_Detector) methods`} switch to ${FAMILY_ON_DRIFT[f]}`)
+  return `${DETECTOR_NOTES[name] ?? name} ${NOTE_SCOPE[name] ?? 'its'} ${uses.join('; ')}.`
 }
 
 // The drift detectors that gate QuaDapt in this run: what each one was
 // calibrated on vs. what it saw on the test batches, how often it fired per
 // class, and whether it fires when the class prior actually shifts.
-export default function DriftDetectorCard({ detectors, classes, tv }) {
+export default function DriftDetectorCard({ detectors, classes, tv, variants = null }) {
   const [name, setName] = useState(detectors.names[0])
   const [cls, setCls] = useState(null)
 
@@ -42,8 +49,8 @@ export default function DriftDetectorCard({ detectors, classes, tv }) {
     <Card
       wide
       icon={<GateIcon />}
-      title="Drift detectors — when QuaDapt switches to synthetic scores"
-      subtitle="drift → the gated method uses its _syn estimate · no drift → the base method on the training scores"
+      title="Drift detectors — when QuaDapt switches to adapted scores"
+      subtitle="drift → the gated method adapts (synthetic or gamma1 scores) · no drift → the base method on the training scores"
       style={{ padding: '22px 24px' }}
     >
       <div className="dist-grid">
@@ -69,7 +76,7 @@ export default function DriftDetectorCard({ detectors, classes, tv }) {
             </div>
           )}
 
-          <div className="note" style={{ lineHeight: 1.5 }}>{NOTES[activeName]}</div>
+          <div className="note" style={{ lineHeight: 1.5 }}>{detectorNote(activeName, gatedFamilies(activeName, variants))}</div>
         </div>
 
         <div className="dist-main">

@@ -1,6 +1,8 @@
+import FamilyUse from './FamilyUse'
+
 // One detector's decision on the current batch for the selected class: did
-// it flag drift, and therefore which scores its gated methods used.
-export default function VerdictRow({ label, color, drift, suffix }) {
+// it flag drift, and therefore which scores each family it gates used.
+export default function VerdictRow({ label, color, drift, families }) {
   const unknown = drift == null
   return (
     <div className="verdict-row">
@@ -9,9 +11,12 @@ export default function VerdictRow({ label, color, drift, suffix }) {
       <span>
         {unknown
           ? 'no trace for this batch'
-          : drift
-            ? <>drift → <span className="mono">{suffix}</span> uses synthetic scores</>
-            : <>no drift → <span className="mono">{suffix}</span> uses training scores</>}
+          : <>
+              {drift ? 'drift → ' : 'no drift → '}
+              {families.map((f, i) => (
+                <FamilyUse key={f} family={f} drift={drift} last={i === families.length - 1} />
+              ))}
+            </>}
       </span>
     </div>
   )

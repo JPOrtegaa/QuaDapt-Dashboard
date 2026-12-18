@@ -47,11 +47,17 @@ method (One-vs-Rest, n binary detectors). This repo is the **dashboard only**.
     `PaletteContext`). Runs with reshaped `<base>_gamma` / `<base>_gamma1` methods (e.g.
     `all_variants`) add `gamma` (mediumpurple) and `gamma1` (rebeccapurple) variants to the
     boxes and the palette; runs with `<base>_rec` methods (the `recommender` run) add `rec`
-    (darkturquoise, labelled QuaDapt_rec), and `<base>_det` methods (QuaDapt_Detector, also in
-    `recommender`) add `det` (gold, labelled QuaDapt_Detector).
+    (darkturquoise, labelled QuaDapt_rec), `<base>_det` methods (QuaDapt_Detector gated on
+    IBDD, also in `recommender`) add `det` (gold, labelled QuaDapt_Detector (IBDD)), and
+    `<base>_detcdt` methods (the same QuaDapt_Detector gated per class on CDT, `recommender`)
+    add `detcdt` (hotpink, labelled QuaDapt_Detector (CDT)). A detector listed in `detectors`
+    without its own `<base>_<detector>` family (CDT in `recommender`, which only gates
+    `_detcdt`) gets its detector card but no QuaDapt_<detector> legend entry; the detector
+    card and the per-batch verdict name the families each detector gates.
   - A Parquet run can carry **parts**: a later run converted into the same folder as
     `<table>/<dataset>+<part>.parquet` + `_manifest/<dataset>+<part>.json` (the `_det` methods
-    are the `+det` part of the recommender run). `run_source.py` reads each dataset together
+    are the `+det` part of the recommender run, `_detcdt` the `+detcdt` part, which also
+    brings the CDT `detector_trace` / `detector_reference` rows). `run_source.py` reads each dataset together
     with its parts; a part flagged `empty` (dataset too small for IBDD) is skipped.
   - General page method ranking + mean-AE cards use `general.json`'s `methodPool` (the
     datasets every method ran on, e.g. 56/59 in `recommender` since `_ibdd`/`_det` skip

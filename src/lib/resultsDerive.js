@@ -14,13 +14,14 @@ export const SAGE = '#c3e29a' // <base>_topline: per class, the better of base /
 // the experiment repo's analysis notebooks (royalblue / seagreen / darkorange
 // / crimson / mediumpurple), so the dashboard reads like those figures; gamma1
 // (the mixing-gamma reshape) is a darker purple, rebeccapurple, rec (the
-// recommender, which the notebooks don't color yet) darkturquoise, and det
-// (QuaDapt_Detector, uncolored in the notebooks too) gold.
+// recommender, which the notebooks don't color yet) darkturquoise, det
+// (QuaDapt_Detector gated on IBDD, uncolored in the notebooks too) gold, and
+// detcdt (the same QuaDapt_Detector gated on CDT) hotpink.
 export const VARIANT_PALETTES = {
-  default: { classic: GREY, cdt: GREY, ibdd: GREY, syn: MINT, gamma: GREY, gamma1: GREY, rec: GREY, det: GREY, topline: SAGE },
+  default: { classic: GREY, cdt: GREY, ibdd: GREY, syn: MINT, gamma: GREY, gamma1: GREY, rec: GREY, det: GREY, detcdt: GREY, topline: SAGE },
   family: {
     classic: '#4169e1', cdt: '#2e8b57', ibdd: '#ff8c00', syn: '#dc143c',
-    gamma: '#9370db', gamma1: '#663399', rec: '#00ced1', det: '#ffd700', topline: SAGE,
+    gamma: '#9370db', gamma1: '#663399', rec: '#00ced1', det: '#ffd700', detcdt: '#ff69b4', topline: SAGE,
   },
 }
 export const VARIANT_LABELS = {
@@ -31,7 +32,8 @@ export const VARIANT_LABELS = {
   gamma: 'QuaDapt_gamma',
   gamma1: 'QuaDapt_gamma1',
   rec: 'QuaDapt_rec',
-  det: 'QuaDapt_Detector',
+  det: 'QuaDapt_Detector (IBDD)',
+  detcdt: 'QuaDapt_Detector (CDT)',
   topline: '_topline',
 }
 
@@ -53,11 +55,17 @@ export function methodVariant(name) {
   if (name.endsWith('_gamma1')) return 'gamma1'
   if (name.endsWith('_rec')) return 'rec'
   if (name.endsWith('_det')) return 'det'
+  if (name.endsWith('_detcdt')) return 'detcdt'
   if (isSynName(name)) return 'syn'
   return 'classic'
 }
 function variantOf(m) {
   return m.variant ?? (m.isTopline ? 'topline' : m.isSyn ? 'syn' : methodVariant(m.name ?? ''))
+}
+
+// The variants a dataset's methods belong to (classic, ibdd, det, ...).
+export function datasetVariants(dataset) {
+  return [...new Set((dataset?.methods ?? []).map(variantOf))]
 }
 
 // Category color of a method entry under the active run's palette.

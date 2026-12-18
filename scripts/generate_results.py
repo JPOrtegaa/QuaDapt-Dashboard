@@ -25,7 +25,7 @@ in every run, computes:
     scores, under scores/<id>/, flagged as `scores` on the manifest entry
 
   * detector-gated runs only ("detectors" on the EXPERIMENTS entry): per-batch
-    AE box stats per base method x classic/cdt/ibdd/syn/gamma/gamma1/rec/det variant (all classes
+    AE box stats per base method x classic/cdt/ibdd/syn/gamma/gamma1/rec/det/detcdt variant (all classes
     and per class), and the drift detectors' calibration distances, test
     statistics and per-batch flags (see scripts/drift_detectors.py)
 
@@ -99,7 +99,10 @@ EXPERIMENTS = [
         # QuaDapt with the recommender picking training / gamma1 / synthetic
         # scores per batch and detector; `_det` methods (QuaDapt_Detector, a
         # later run stored as each dataset's `+det` Parquet part) gate on IBDD
-        # and pick gamma1 / synthetic on drift. Later single-dataset runs with
+        # and pick gamma1 / synthetic on drift; `_detcdt` methods (the same
+        # QuaDapt_Detector gated on CDT instead, part `+detcdt`) also bring a
+        # CDT detector trace / reference, hence "cdt" in `detectors`: it shows
+        # the CDT card only, the run has no `_cdt` methods. Later single-dataset runs with
         # the same config (horizontal_mix_11, subclass_shift,
         # reverse_horizontal_mix_11_matched; `_det` in the main table rather
         # than a part) land in the unsuffixed
@@ -115,9 +118,10 @@ EXPERIMENTS = [
         "layout": "flat",
         "desc": (
             "All datasets but the 100-class plants, batch size 100 — classic, IBDD-gated, synthetic, "
-            "gamma / gamma1-reshaped, recommender (_rec) and detector (_det) QuaDapt"
+            "gamma / gamma1-reshaped, recommender (_rec) and detector QuaDapt "
+            "gated on IBDD (_det) or CDT (_detcdt)"
         ),
-        "detectors": ["ibdd"],
+        "detectors": ["cdt", "ibdd"],
         "topline": True,
     },
     {
@@ -371,10 +375,11 @@ RECOMMENDER_SUFFIXES = ("rec",)
 # QuaDapt_Detector: <base>_det — a drift detector (IBDD) gates every batch; no
 # drift -> the base quantifier (training scores), drift -> the closer of the
 # gamma1 reshape and the synthetic scores (detector_qnt_trace's chosen_source).
-# Like <base>_rec without "training" as a drift-time candidate.
-QUADAPT_DETECTOR_SUFFIXES = ("det",)
+# Like <base>_rec without "training" as a drift-time candidate. <base>_detcdt is
+# the same QuaDapt_Detector gated on CDT (one detector per OvR model) instead.
+QUADAPT_DETECTOR_SUFFIXES = ("det", "detcdt")
 SUFFIX_VARIANTS = DETECTOR_SUFFIXES + RESHAPE_SUFFIXES + RECOMMENDER_SUFFIXES + QUADAPT_DETECTOR_SUFFIXES
-VARIANT_ORDER = ["classic", "cdt", "ibdd", "syn", "gamma", "gamma1", "rec", "det"]
+VARIANT_ORDER = ["classic", "cdt", "ibdd", "syn", "gamma", "gamma1", "rec", "det", "detcdt"]
 
 # Native multiclass quantifiers have no OvR variants; the method x family box
 # plot leaves them out (mirrors the experiment repo's ours_distribution_analysis).
@@ -383,7 +388,7 @@ BOX_OUTLIER_CAP = 30
 
 
 def method_variant(name: str) -> str:
-    """classic / cdt / ibdd / syn / gamma / gamma1 / rec / det / topline — mirrored by methodVariant()
+    """classic / cdt / ibdd / syn / gamma / gamma1 / rec / det / detcdt / topline — mirrored by methodVariant()
     in src/lib/resultsDerive.js."""
     if name.endswith("_topline"):
         return "topline"

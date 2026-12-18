@@ -12,7 +12,7 @@ import ToplineToggle from './results/ToplineToggle'
 import VariantBoxCard from './results/variants/VariantBoxCard'
 import DriftDetectorCard from './results/detectors/DriftDetectorCard'
 import { PaletteProvider } from './results/PaletteContext'
-import { VARIANT_PALETTES } from '../lib/resultsDerive'
+import { VARIANT_PALETTES, datasetVariants } from '../lib/resultsDerive'
 import {
   useExperiments, useResultsManifest, useResultDataset, useGeneral,
   useDatasetAcrossRuns, useGeneralAcrossRuns,
@@ -86,8 +86,15 @@ export default function ResultsTab() {
   const hasGamma1 = Boolean(activeExperiment?.variants?.includes('gamma1'))
   const hasRec = Boolean(activeExperiment?.variants?.includes('rec'))
   const hasDet = Boolean(activeExperiment?.variants?.includes('det'))
-  // Gating detectors of the run, in the order they are named (cdt, ibdd).
-  const gates = (activeExperiment?.detectors ?? []).filter((d) => d === 'cdt' || d === 'ibdd')
+  const hasDetCdt = Boolean(activeExperiment?.variants?.includes('detcdt'))
+  // Gating detectors of the run that have a <base>_<detector> family, in the
+  // order they are named (cdt, ibdd). A detector may only gate QuaDapt_Detector
+  // (the recommender run's CDT gates _detcdt alone); runs that predate
+  // `variants` keep every detector.
+  const runVariants = activeExperiment?.variants
+  const gates = (activeExperiment?.detectors ?? [])
+    .filter((d) => d === 'cdt' || d === 'ibdd')
+    .filter((d) => !runVariants || runVariants.includes(d))
   const palette = familyPalette ? VARIANT_PALETTES.family : VARIANT_PALETTES.default
   const toplineOn = hasTopline && showTopline
   const methodsMeta = manifestEntry
@@ -128,13 +135,17 @@ export default function ResultsTab() {
             Absolute error per test sample, computed from the <span className="mono">*_p_normalized</span> columns
             against true prevalence. Method families:{' '}
             <span className="fam" style={{ color: palette.classic }}>classic</span>,{' '}
-            {gates.map((d, i) => (
-              <span key={d}>
-                {i > 0 && ' and '}
-                <span className="fam" style={{ color: palette[d] }}>QuaDapt_{d}</span>
-              </span>
-            ))}{' '}
-            (drift-gated: synthetic scores on drift, training scores otherwise),{' '}
+            {gates.length > 0 && (
+              <>
+                {gates.map((d, i) => (
+                  <span key={d}>
+                    {i > 0 && ' and '}
+                    <span className="fam" style={{ color: palette[d] }}>QuaDapt_{d}</span>
+                  </span>
+                ))}{' '}
+                (drift-gated: synthetic scores on drift, training scores otherwise),{' '}
+              </>
+            )}
             <span className="fam" style={{ color: palette.syn }}>QuaDapt (_syn)</span>
             {hasGamma && (
               <>
@@ -160,8 +171,16 @@ export default function ResultsTab() {
             {hasDet && (
               <>
                 ,{' '}
-                <span className="fam" style={{ color: palette.det }}>QuaDapt_Detector</span> (IBDD-gated: training
-                scores without drift; on drift, the closer of the gamma1 reshape and the synthetic scores)
+                <span className="fam" style={{ color: palette.det }}>QuaDapt_Detector (IBDD)</span>{' '}
+                (<span className="mono">_det</span>, IBDD-gated: training scores without drift; on drift, the closer
+                of the gamma1 reshape and the synthetic scores)
+              </>
+            )}
+            {hasDetCdt && (
+              <>
+                ,{' '}
+                <span className="fam" style={{ color: palette.detcdt }}>QuaDapt_Detector (CDT)</span>{' '}
+                (<span className="mono">_detcdt</span>, the same, gated per class by CDT instead of IBDD)
               </>
             )}
             {toplineOn && (
@@ -250,7 +269,12 @@ export default function ResultsTab() {
             />
 
             {dataset.detectors && (
-              <DriftDetectorCard detectors={dataset.detectors} classes={dataset.classes} tv={dataset.tv} />
+              <DriftDetectorCard
+                detectors={dataset.detectors}
+                classes={dataset.classes}
+                tv={dataset.tv}
+                variants={datasetVariants(dataset)}
+              />
             )}
 
             {manifestEntry.scores && (
@@ -259,6 +283,7 @@ export default function ResultsTab() {
                 datasetId={activeId}
                 scores={manifestEntry.scores}
                 detectors={dataset.detectors ?? null}
+                variants={datasetVariants(dataset)}
               />
             )}
           </div>

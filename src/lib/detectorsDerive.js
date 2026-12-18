@@ -10,6 +10,26 @@ export const DETECTOR_COLORS = {
 }
 export const REFERENCE_COLOR = '#93998f'
 
+// The method families each detector can gate: <base>_<detector> (drift ->
+// the synthetic scores) and QuaDapt_Detector (<base>_det on IBDD, <base>_detcdt
+// on CDT: drift -> the closer of the gamma1 reshape and the synthetic scores).
+const GATED_FAMILIES = { cdt: ['cdt', 'detcdt'], ibdd: ['ibdd', 'det'] }
+export const FAMILY_ON_DRIFT = {
+  cdt: 'the synthetic (_syn) scores',
+  ibdd: 'the synthetic (_syn) scores',
+  det: 'the closer of the gamma1 reshape and the synthetic scores',
+  detcdt: 'the closer of the gamma1 reshape and the synthetic scores',
+}
+
+// The families `name` gates among the dataset's method variants (all of its
+// own when the variants are unknown, e.g. runs from before `variant`).
+export function gatedFamilies(name, variants) {
+  const all = GATED_FAMILIES[name] ?? [name]
+  if (!variants) return [name]
+  const present = all.filter((v) => variants.includes(v))
+  return present.length ? present : [name]
+}
+
 // One row per shared bin: center (in the binned space — log10 for CDT),
 // reference count and test count, each as a share of its own sample so a
 // 20-point IBDD reference and 1000 test batches stay comparable.

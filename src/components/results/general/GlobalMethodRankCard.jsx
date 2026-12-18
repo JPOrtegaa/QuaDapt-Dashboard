@@ -44,10 +44,13 @@ export default function GlobalMethodRankCard({ general, showTopline = true }) {
   const hasGamma1 = data.some((m) => m.variant === 'gamma1')
   const hasRec = data.some((m) => m.variant === 'rec')
   const hasDet = data.some((m) => m.variant === 'det')
+  const hasDetCdt = data.some((m) => m.variant === 'detcdt')
+  const hasCdt = data.some((m) => m.variant === 'cdt')
+  const hasIbdd = data.some((m) => m.variant === 'ibdd')
   const maxRank = Math.max(...data.map((m) => m.rank))
   const height = data.length * ROW_H + 24
   const legend = palette === VARIANT_PALETTES.family
-    ? `blue = classic, green = QuaDapt_cdt, orange = QuaDapt_ibdd, red = QuaDapt (_syn)${hasGamma ? ', purple = QuaDapt_gamma' : ''}${hasGamma1 ? ', dark purple = QuaDapt_gamma1' : ''}${hasRec ? ', turquoise = QuaDapt_rec' : ''}${hasDet ? ', gold = QuaDapt_Detector' : ''}${hasTopline ? ', sage = _topline oracle' : ''}`
+    ? `blue = classic${hasCdt ? ', green = QuaDapt_cdt' : ''}${hasIbdd ? ', orange = QuaDapt_ibdd' : ''}, red = QuaDapt (_syn)${hasGamma ? ', purple = QuaDapt_gamma' : ''}${hasGamma1 ? ', dark purple = QuaDapt_gamma1' : ''}${hasRec ? ', turquoise = QuaDapt_rec' : ''}${hasDet ? ', gold = QuaDapt_Detector (IBDD-gated, _det)' : ''}${hasDetCdt ? ', pink = QuaDapt_Detector (CDT-gated, _detcdt)' : ''}${hasTopline ? ', sage = _topline oracle' : ''}`
     : `mint = our adapted (_syn)${hasTopline ? ', sage = _topline oracle' : ''}, grey = classic`
 
   return (
