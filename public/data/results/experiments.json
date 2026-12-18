@@ -47,6 +47,13 @@
     "detectors": [
       "cdt",
       "ibdd"
+    ],
+    "variants": [
+      "classic",
+      "cdt",
+      "ibdd",
+      "syn",
+      "topline"
     ]
   },
   {
@@ -75,6 +82,11 @@
     "id": "ovr_v2",
     "name": "OvR v2",
     "desc": "Previous One-vs-Rest run",
-    "nDatasets": 54
+    "nDatasets": 54,
+    "variants": [
+      "classic",
+      "cdt",
+      "syn"
+    ]
   }
 ]

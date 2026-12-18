@@ -7,12 +7,15 @@ in every run, computes:
 
   * per-sample absolute error (AE), from the *_p_normalized columns against
     the *_real (true prevalence) columns — mean absolute error across classes
-  * per-method ranking (mean AE, IQR) — ranks kept both with and without toplines
+  * per-method ranking (mean AE, IQR) — ranks kept both with and without toplines;
+    each method also carries its median AE across batches (the per-dataset
+    Method ranking card sorts and draws by it)
   * per-method, per-class mean AE (for the "mean AE by class" heatmap)
   * base -> *_syn family pairs (delta mean AE, win-rate, paired per-batch AE)
   * <base>_topline oracle methods (runs flagged "topline" only): per class,
-    the base/*_syn detector with the lower mean per-class AE — an upper bound
-    on a per-class detector choice, kept out of families/best-method stats
+    the score source (training / *_syn / *_gamma / *_gamma1) with the lowest
+    mean per-class AE — an upper bound on a per-class choice of reference
+    distribution, kept out of families/best-method stats
   * per-batch prevalence shift (total-variation distance from the dataset's
     global class prior)
   * calibration points (true vs. estimated prevalence) for a bounded set of
@@ -87,8 +90,9 @@ CACHE_DIR = os.path.join(ROOT, "results", "cache")
 #          "flat"    -> <dir>/<dataset>/<dataset>_results.csv, with the source
 #                       resolved per dataset id through DATASET_SOURCE
 #                       (Parquet runs are always flat)
-#   topline synthesize <base>_topline methods (per class, the better of base
-#          and its syn variant); absent/False leaves the run as-is
+#   topline synthesize <base>_topline methods (per class, the best of base,
+#          its syn variant and its _gamma / _gamma1 reshapes — whichever the
+#          run has); absent/False leaves the run as-is
 #   detectors drift detectors that gate QuaDapt in this run (<base>_<detector>
 #          quantifiers): adds the `variantBoxes` and `detectors` blocks per
 #          dataset, and switches the UI to the classic/cdt/ibdd/syn/gamma palette
@@ -114,6 +118,13 @@ EXPERIMENTS = [
             "ovr_results_recommender_aedes_parquet",
             "ovr_results_recommender_sabethes_parquet",
             "ovr_results_recommender_parquet",
+            # TODO: subclass_shift and reverse_horizontal_mix_11_matched — their
+            # raw Parquet is only on the home PC, not on this machine. While this
+            # folder is absent they are kept from the last build (so they still
+            # carry the old base-vs-syn topline). Copy their Parquet (every table
+            # + _manifest) into results/ovr_results_recommender_home_parquet/ and
+            # run `generate_results.py recommender` to rebuild them.
+            "ovr_results_recommender_home_parquet",
         ],
         "layout": "flat",
         "desc": (
@@ -452,34 +463,61 @@ def variant_boxes(df: pd.DataFrame, methods: list, classes: list) -> dict:
     return {"variants": present, "bases": bases, "members": members, "scopes": scopes}
 
 
-def synthesize_topline(df: pd.DataFrame, families_map: dict, classes: list):
-    """Append one `<base>_topline` method per family to `df`.
+def topline_candidates(methods: list) -> dict:
+    """base -> the score sources its topline picks from, in tie-break order:
+    the base itself (training scores), its syn variant (MoSS synthetic), then
+    the `_gamma` / `_gamma1` reshapes — whichever the run has. Bases with no
+    alternative to their training scores get no topline. The gated / mixed
+    variants (_cdt, _ibdd, _rec, _det, _detcdt) only switch between these
+    sources, so they stay out: the topline is the bound they are judged by."""
+    method_set = set(methods)
+    alternatives = {}
+    for m in methods:
+        if (base := syn_base(m)) in method_set:
+            alternatives.setdefault(base, {})["syn"] = m
+    for m in methods:
+        for suffix in RESHAPE_SUFFIXES:
+            if m.endswith(f"_{suffix}") and (base := m[: -len(suffix) - 1]) in method_set:
+                alternatives.setdefault(base, {})[suffix] = m
+    return {
+        base: [base] + [alts[v] for v in TOPLINE_SOURCES if v in alts]
+        for base, alts in sorted(alternatives.items())
+    }
 
-    For every class, the detector (base or syn) with the lower mean per-class
-    AE over all batches is chosen once for the whole dataset, and its
-    `c<k>_p_normalized` column is used as-is for every batch — no
-    renormalization, so the topline's per-class mean AE is exactly
-    min(base, syn). Returns (df, picks) with picks[topline][class] = winner.
+
+# The non-training sources a topline may pick from, in tie-break order.
+TOPLINE_SOURCES = ("syn",) + RESHAPE_SUFFIXES
+
+
+def synthesize_topline(df: pd.DataFrame, candidates: dict, classes: list):
+    """Append one `<base>_topline` method per base in `candidates` to `df`.
+
+    For every class, the score source (training / syn / gamma / gamma1, as
+    `topline_candidates` lists them) with the lowest mean per-class AE over all
+    batches is chosen once for the whole dataset, and its `c<k>_p_normalized`
+    column is used as-is for every batch — no renormalization, so the
+    topline's per-class mean AE is exactly the minimum over the candidates
+    (ties go to the earlier candidate, i.e. the base first). Returns
+    (df, picks) with picks[topline][class] = winner.
     """
     picks, frames = {}, []
-    for base, syn in families_map.items():
-        b = df[df["qnt"] == base].sort_values("batch_index").reset_index(drop=True)
-        s = df[df["qnt"] == syn].sort_values("batch_index").reset_index(drop=True)
-        n = min(len(b), len(s))
-        b, s = b.iloc[:n], s.iloc[:n]
-        assert (b["batch_index"].to_numpy() == s["batch_index"].to_numpy()).all(), (base, syn)
-        top = b.copy()
+    for base, members in candidates.items():
+        rows = [df[df["qnt"] == m].sort_values("batch_index").reset_index(drop=True) for m in members]
+        n = min(len(r) for r in rows)
+        rows = [r.iloc[:n] for r in rows]
+        for m, r in zip(members[1:], rows[1:]):
+            assert (rows[0]["batch_index"].to_numpy() == r["batch_index"].to_numpy()).all(), (base, m)
+        top = rows[0].copy()
         name = f"{base}_topline"
         top["qnt"] = name
         pick = {}
         for cls in classes:
             pcol, rcol = f"c{cls}_p_normalized", f"c{cls}_real"
-            ae_b = (b[pcol] - b[rcol]).abs().mean()
-            ae_s = (s[pcol] - s[rcol]).abs().mean()
-            winner = syn if ae_s < ae_b else base  # tie -> base
-            if winner == syn:
-                top[pcol] = s[pcol].to_numpy()
-            pick[cls] = winner
+            maes = np.array([(r[pcol] - r[rcol]).abs().mean() for r in rows], dtype=float)
+            # first minimum -> earlier candidate wins ties; a NaN mean never wins
+            i = int(np.argmin(np.where(np.isfinite(maes), maes, np.inf)))
+            top[pcol] = rows[i][pcol].to_numpy()
+            pick[cls] = members[i]
         picks[name] = pick
         frames.append(top)
     if frames:
@@ -586,7 +624,7 @@ def compute_dataset(run_dataset, topline: bool = False, detectors: list | None =
     # per-class AE / calibration cover them like any other method.
     topline_picks = {}
     if topline:
-        df, topline_picks = synthesize_topline(df, families_map, classes)
+        df, topline_picks = synthesize_topline(df, topline_candidates(methods), classes)
     all_methods = sorted(df["qnt"].unique().tolist())
 
     # per-row AE = mean absolute error across classes, from normalized preds
@@ -595,6 +633,7 @@ def compute_dataset(run_dataset, topline: bool = False, detectors: list | None =
 
     grouped = df.groupby("qnt")["ae"]
     means = grouped.mean()
+    medians = grouped.median()
     q1s = grouped.quantile(0.25)
     q3s = grouped.quantile(0.75)
 
@@ -649,6 +688,7 @@ def compute_dataset(run_dataset, topline: bool = False, detectors: list | None =
             "isSyn": is_syn,
             "variant": method_variant(m),
             "meanAE": mean_v,
+            "medianAE": clean(medians[m]),
             "q1": clean(q1s[m]),
             "q3": clean(q3s[m]),
             "perClassAE": {cls: clean(per_class_err[cls].get(m)) for cls in classes},
@@ -750,7 +790,7 @@ def compute_dataset(run_dataset, topline: bool = False, detectors: list | None =
         "nFamilies": len(families),
         "perFamilyDelta": {f["base"]: f["deltaMeanAE"] for f in families},
         # methods_out is sorted best -> worst, so position is the rank (1-based).
-        # Two pools: every method (toplines rank above their base/syn), and real
+        # Two pools: every method (toplines rank above their sources), and real
         # methods only, for the UI's "without topline" view.
         "methodRanks": {m["name"]: i + 1 for i, m in enumerate(methods_out)},
         "methodRanksNoTopline": {

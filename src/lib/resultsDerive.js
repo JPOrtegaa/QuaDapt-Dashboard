@@ -6,7 +6,7 @@
 export const MINT = '#74e0a3' // our adapted (_syn) methods
 export const GREY = '#7f8a80' // classic baselines
 export const AMBER = '#e0a750' // regression / base-better
-export const SAGE = '#c3e29a' // <base>_topline: per class, the better of base / syn (oracle)
+export const SAGE = '#c3e29a' // <base>_topline: per class, the best of training / syn / gamma / gamma1 (oracle)
 
 // Method category -> color, per run. `default`: mint = our adapted (_syn)
 // methods, grey = classic, sage = _topline. `family` (runs that gate QuaDapt

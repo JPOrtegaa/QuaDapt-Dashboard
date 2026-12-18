@@ -2,7 +2,7 @@
 // whether the <base>_topline oracles take part in the analysis. Hidden when
 // the active run never synthesized any, mirroring ExperimentSelector.
 const MODES = [
-  { id: true, label: 'With topline', title: 'Include the _topline oracles (per class, the better of base / _syn)' },
+  { id: true, label: 'With topline', title: 'Include the _topline oracles (per class, the best of training / _syn / _gamma / _gamma1)' },
   { id: false, label: 'No topline', title: 'Real methods only — ranks recomputed without the oracles' },
 ]
 

@@ -45,16 +45,20 @@ export default function MethodRankingCard({
     : { rows: [], hidden: 0 }
   // An empty intersection would render an axis and nothing else — say so.
   const usable = compare && compareStatus === 'ready' && rows.length > 0
+  // Single-run view ranks by median AE across batches; datasets kept from a
+  // build older than medianAE fall back to the mean (compare mode stays mean).
+  const metric = methods.every((m) => m.medianAE != null) ? 'median' : 'mean'
 
   return (
     <Card
       wide
       icon={<BarsIcon />}
-      title="Method ranking — mean absolute error"
+      title={`Method ranking — ${usable ? 'mean' : metric} absolute error`}
       subtitle={
         usable
           ? compareSubtitle(rows, runs, hidden, missingNames)
-          : 'sorted best → worst · bar = mean AE · whisker = interquartile range (Q1–Q3)'
+          : `sorted best → worst · bar = ${metric} AE across batches · whisker = interquartile range (Q1–Q3)`
+            + (metric === 'mean' ? ' · median not available for this dataset (older build)' : '')
       }
       right={
         <CompareToggle value={mode} onChange={onModeChange} runCount={experiments.length} />
@@ -73,7 +77,7 @@ export default function MethodRankingCard({
       {usable ? (
         <MethodRunCompareChart rows={rows} runs={runs} onSelect={onSelectMethod} />
       ) : (
-        <MethodRankingChart methods={methods} selected={selectedMethod} onSelect={onSelectMethod} />
+        <MethodRankingChart methods={methods} selected={selectedMethod} onSelect={onSelectMethod} metric={metric} />
       )}
     </Card>
   )

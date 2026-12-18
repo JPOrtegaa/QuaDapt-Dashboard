@@ -59,6 +59,10 @@ method (One-vs-Rest, n binary detectors). This repo is the **dashboard only**.
     are the `+det` part of the recommender run, `_detcdt` the `+detcdt` part, which also
     brings the CDT `detector_trace` / `detector_reference` rows). `run_source.py` reads each dataset together
     with its parts; a part flagged `empty` (dataset too small for IBDD) is skipped.
+  - Runs flagged `"topline": True` get synthesized `<base>_topline` oracles (dashboard-only,
+    never written back to the experiment repo): per class, whichever of the training scores
+    (`<base>`), `_syn`, `_gamma` and `_gamma1` the run has with the lowest mean per-class AE
+    (`topline_candidates` / `synthesize_topline`); each topline's `pick` names the winners.
   - General page method ranking + mean-AE cards use `general.json`'s `methodPool` (the
     datasets every method ran on, e.g. 56/59 in `recommender` since `_ibdd`/`_det` skip
     iris/wine/zoo) so partial-coverage methods show and compare like-for-like; the field is

@@ -184,7 +184,7 @@ export default function ResultsTab() {
               </>
             )}
             {toplineOn && (
-              <>, <span className="sage">sage = _topline</span> (per class, the better of base / _syn — an oracle upper bound)</>
+              <>, <span className="sage">sage = _topline</span> (per class, the best of training / _syn / _gamma / _gamma1 — an oracle upper bound)</>
             )}.
           </>
         ) : (
@@ -192,7 +192,7 @@ export default function ResultsTab() {
             Absolute error per test sample, computed from the <span className="mono">*_p_normalized</span> columns
             against true prevalence. <span className="mint">Mint = our adapted methods (_syn)</span>, grey = classic baselines
             {toplineOn && (
-              <>, <span className="sage">sage = _topline</span> (per class, the better of base / _syn — an oracle upper bound)</>
+              <>, <span className="sage">sage = _topline</span> (per class, the best of training / _syn / _gamma / _gamma1 — an oracle upper bound)</>
             )}.
           </>
         )}
